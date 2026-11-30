@@ -982,7 +982,17 @@ body .tutor-course-lesson-single-footer .tutor-btn-done {
 }
 
 .tutor-course-topic-single-footer {
-    justify-content: flex-end !important;
+    justify-content: center !important;
+    align-items: center !important;
+}
+
+/* У тренажёров есть собственная кнопка завершения внутри игры, а тесты
+   завершаются средствами Tutor LMS. Скрываем дублирующую кнопку футера. */
+body.mn-trainer-incomplete .tutor-course-topic-single-footer .tutor-single-course-content-next,
+body.mn-trainer-completed .tutor-course-topic-single-footer .tutor-single-course-content-next,
+body.single-mn_trainer .tutor-course-topic-single-footer .tutor-single-course-content-next,
+body.single-tutor_quiz .tutor-course-topic-single-footer .tutor-single-course-content-next {
+    display: none !important;
 }
 
 /* ==============================================================
@@ -1069,8 +1079,7 @@ html, body {
     border-radius: 6px !important;
 }
 
-/* === КНОПКА "СОДЕРЖАНИЕ" — только косметика, display НЕ трогаем,
-   его контролирует сам Tutor через свои tutor-d-* классы === */
+/* === КНОПКА "СОДЕРЖАНИЕ" — на широких экранах display контролирует Tutor === */
 .tutor-course-topics-sidebar-offcanvas-toggler,
 [tutor-course-topics-sidebar-offcanvas-toggler] {
     align-items: center !important;
@@ -1159,6 +1168,22 @@ html, body {
     }
 
     .tutor-course-topics-sidebar-toggler {
+        display: none !important;
+    }
+
+    /* Делает мобильный значок выхода таким же лёгким, как в основной шапке. */
+    .tutor-course-topic-single-header .tutor-icon-times,
+    .tutor-single-page-top-bar .tutor-icon-times,
+    .tutor-course-topic-single-header .tutor-icon-times::before,
+    .tutor-single-page-top-bar .tutor-icon-times::before {
+        font-weight: 400 !important;
+    }
+
+    /* Карта заменила мобильное меню содержания, поэтому скрываем его кнопку. */
+    .tutor-course-topic-single-header .tutor-course-topics-sidebar-offcanvas-toggler,
+    .tutor-course-topic-single-header [tutor-course-topics-sidebar-offcanvas-toggler],
+    .tutor-single-page-top-bar .tutor-course-topics-sidebar-offcanvas-toggler,
+    .tutor-single-page-top-bar [tutor-course-topics-sidebar-offcanvas-toggler] {
         display: none !important;
     }
 

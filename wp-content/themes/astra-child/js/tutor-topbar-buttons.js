@@ -12,50 +12,49 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        var header = document.querySelector(
+        var headers = document.querySelectorAll(
             '.tutor-course-topic-single-header, .tutor-single-page-top-bar'
         );
-        if (!header) return;
-
-        header.querySelectorAll('a[href*="/courses/"]').forEach(function (link) {
+        if (!headers.length) return;
+        headers.forEach(function (header) {
             if (window.mnTutorTopbar && mnTutorTopbar.gameUrl) {
-                link.setAttribute('href', mnTutorTopbar.gameUrl);
-                link.setAttribute('aria-label', 'Вернуться на карту');
-                link.setAttribute('title', 'На карту');
-            }
-        });
-
-        if (window.mnTutorTopbar && mnTutorTopbar.gameUrl) {
-            header.querySelectorAll('.tutor-icon-times').forEach(function (icon) {
-                var link = icon.closest('a');
-                if (link) link.setAttribute('href', mnTutorTopbar.gameUrl);
-            });
-        }
-
-        if (window.mnTutorTopbar && (mnTutorTopbar.isQuiz || mnTutorTopbar.isTrainer)) {
-            header.querySelectorAll('.tutor-icon-previous').forEach(function (icon) {
-                var link = icon.closest('a');
-                icon.classList.remove('tutor-icon-previous');
-                icon.classList.add('tutor-icon-times');
-                if (link && mnTutorTopbar.gameUrl) {
+                header.querySelectorAll('a[href*="/courses/"]').forEach(function (link) {
                     link.setAttribute('href', mnTutorTopbar.gameUrl);
                     link.setAttribute('aria-label', 'Вернуться на карту');
                     link.setAttribute('title', 'На карту');
-                }
-            });
-        }
+                });
 
-        var togglers = header.querySelectorAll(
-            '.tutor-course-topics-sidebar-offcanvas-toggler, [tutor-course-topics-sidebar-offcanvas-toggler]'
-        );
-        togglers.forEach(function (btn) {
-            btn.addEventListener('click', function (e) {
-                e.preventDefault();
-                if (document.body.classList.contains('mn-hide-sidebar')) {
-                    return;
-                }
-                document.body.classList.toggle('mn-toc-open');
-                document.body.classList.toggle('tutor-overflow-hidden');
+                header.querySelectorAll('.tutor-icon-times').forEach(function (icon) {
+                    var link = icon.closest('a');
+                    if (link) link.setAttribute('href', mnTutorTopbar.gameUrl);
+                });
+
+                // В мобильной шапке Tutor может показывать стрелку «назад»
+                // вместо крестика. Обе версии этой кнопки ведут на карту.
+                header.querySelectorAll('.tutor-icon-previous').forEach(function (icon) {
+                    var link = icon.closest('a');
+                    icon.classList.remove('tutor-icon-previous');
+                    icon.classList.add('tutor-icon-times');
+                    if (link) {
+                        link.setAttribute('href', mnTutorTopbar.gameUrl);
+                        link.setAttribute('aria-label', 'Вернуться на карту');
+                        link.setAttribute('title', 'На карту');
+                    }
+                });
+            }
+
+            var togglers = header.querySelectorAll(
+                '.tutor-course-topics-sidebar-offcanvas-toggler, [tutor-course-topics-sidebar-offcanvas-toggler]'
+            );
+            togglers.forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    if (document.body.classList.contains('mn-hide-sidebar')) {
+                        return;
+                    }
+                    document.body.classList.toggle('mn-toc-open');
+                    document.body.classList.toggle('tutor-overflow-hidden');
+                });
             });
         });
     });
