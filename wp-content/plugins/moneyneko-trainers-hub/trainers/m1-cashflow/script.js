@@ -61,9 +61,9 @@
         }
     ];
     const PHASES = {
-        catch: ['Часть 1 · Собираем карточки', 1], sort: ['Часть 1 · Разбираемся с деньгами', 2],
-        plan: ['Часть 2 · Планируем неделю', 3], purchase: ['День 5 из 7 · Выбираем', 4],
-        event: ['День 6 из 7 · Решаем ситуацию', 5], summary: ['День 7 из 7 · Подводим итоги', 6]
+        catch: ['Собираем карточки', 1], sort: ['Распределяем доходы и расходы', 2],
+        plan: ['Планируем неделю', 3], purchase: ['Проживаем неделю', 4],
+        event: ['Решаем ситуацию недели', 5], summary: ['Подводим итоги', 6]
     };
     const STORAGE_KEY = 'mn-m1-budget-v2:' + window.location.pathname;
     const $ = id => document.getElementById(id);
@@ -117,6 +117,25 @@
     function syncResumeButton() {
         $('mn-m1-resume-btn').hidden = !hasResumableAttempt();
     }
+    function closeModal() {
+        $('mn-m1-modal').hidden = true;
+        $('mn-m1-modal-confirm').onclick = null;
+        $('mn-m1-modal-cancel').onclick = null;
+    }
+    function openModal({ title, text, confirmLabel = 'Окей', cancelLabel = '', onConfirm = null }) {
+        $('mn-m1-modal-title').textContent = title;
+        $('mn-m1-modal-text').textContent = text;
+        const confirm = $('mn-m1-modal-confirm');
+        const cancel = $('mn-m1-modal-cancel');
+        confirm.textContent = confirmLabel;
+        cancel.hidden = !cancelLabel;
+        if (cancelLabel) cancel.textContent = cancelLabel;
+        confirm.onclick = () => { closeModal(); if (onConfirm) onConfirm(); };
+        cancel.onclick = closeModal;
+        $('mn-m1-modal').hidden = false;
+        confirm.focus();
+    }
+    function showError(title, text) { openModal({ title, text }); }
     function clearFall() {
         if (fallingTimer) window.clearInterval(fallingTimer);
         fallingTimer = null;
@@ -130,6 +149,11 @@
         label.textContent = meta[0];
         root.querySelectorAll('.mn-m1-progress__steps i').forEach((step, index) => step.classList.toggle('is-active', index < meta[1]));
     }
+    function setCourseNextVisibility(isAvailable) {
+        document.querySelectorAll('#mn-tutor-next-btn, .tutor-single-course-content-next').forEach(element => {
+            element.classList.toggle('mn-m1-force-hidden', !isAvailable);
+        });
+    }
     function show(phase) {
         clearFall();
         Object.entries(screens).forEach(([name, screen]) => screen.classList.toggle('mn-m1-screen--active', name === phase));
@@ -137,6 +161,7 @@
         if (phase !== 'intro') resumePhase = phase;
         setProgress(phase);
         document.body.classList.add('mn-hide-sidebar');
+        if (phase !== 'summary') setCourseNextVisibility(false);
         persist();
         if (phase === 'catch') renderCatch();
         if (phase === 'sort') renderSort();
@@ -241,19 +266,17 @@
         if (state.sorted[node.dataset.id]) return;
         root.querySelectorAll('.mn-draggable-card.is-selected').forEach(card => card.classList.remove('is-selected'));
         selectedSortCard = node; node.classList.add('is-selected');
-        $('mn-m1-sort-feedback').textContent = `Выбрано: ${findCard(node.dataset.id).name}. Теперь нажми на нужную колонку.`;
     }
     function placeSortCard(type) {
         if (!selectedSortCard || state.sorted[selectedSortCard.dataset.id]) return;
         const card = findCard(selectedSortCard.dataset.id);
         if (card.type !== type) {
-            $('mn-m1-sort-feedback').textContent = `${card.name}: ${card.type === 'income' ? 'деньги поступают игроку, это доход.' : 'за это нужно заплатить, это расход.'}`;
+            showError('Неверная категория', `${card.name}: ${card.type === 'income' ? 'деньги поступают, поэтому это доход.' : 'за это нужно заплатить, поэтому это расход.'}`);
             selectedSortCard.classList.add('is-error');
             window.setTimeout(() => selectedSortCard && selectedSortCard.classList.remove('is-error'), 350);
             return;
         }
         state.sorted[card.id] = type;
-        $('mn-m1-sort-feedback').textContent = 'Верно! Карточка останется в этой колонке.';
         selectedSortCard = null;
         persist(); renderSort();
     }
@@ -293,18 +316,27 @@
         }
         persist(); show('purchase');
     }
-    function payment(card, id, day) {
-        if (operationExists(id)) return true;
-        if (state.money < card.amount) return false;
-        const fromGoal = Math.max(0, card.amount - available());
-        if (fromGoal > 0) {
-            const accepted = window.confirm(`Для «${card.name}» нужно перенести ${money(fromGoal)} с цели. После оплаты на цели останется ${money(state.goalLeft - fromGoal)}. Продолжить?`);
-            if (!accepted) return null;
-            state.goalLeft -= fromGoal;
+    function payment(card, id, day, onComplete) {
+        if (operationExists(id)) { onComplete(); return; }
+        if (state.money < card.amount) {
+            showError('Недостаточно денег', `На «${card.name}» не хватает денег даже вместе с накоплениями. Выбери другой вариант.`);
+            return;
         }
-        addOperation({ id, type: 'expense', cardId: card.id, amount: card.amount, day, source: fromGoal > 0 ? 'goal' : 'available' });
-        persist();
-        return true;
+        const fromGoal = Math.max(0, card.amount - available());
+        const completePayment = () => {
+            if (fromGoal > 0) state.goalLeft -= fromGoal;
+            addOperation({ id, type: 'expense', cardId: card.id, amount: card.amount, day, source: fromGoal > 0 ? 'goal' : 'available' });
+            persist(); onComplete();
+        };
+        if (fromGoal > 0) {
+            openModal({
+                title: 'Использовать накопления?',
+                text: `Для «${card.name}» нужно перенести ${money(fromGoal)} с цели. После оплаты на цели останется ${money(state.goalLeft - fromGoal)}.`,
+                confirmLabel: 'Использовать накопления', cancelLabel: 'Отмена', onConfirm: completePayment
+            });
+            return;
+        }
+        completePayment();
     }
     function renderPurchase() {
         const current = scenario(), card = current.optional.find(item => item.decision);
@@ -313,7 +345,6 @@
         $('mn-m1-purchase-stats').innerHTML = stat('Можно потратить', money(available())) + stat('На цель', money(state.goalLeft)) + stat('До конца', '2 дня');
         $('mn-m1-purchase-card').innerHTML = `<div class="mn-m1-decision-card__icon">${card.emoji}</div><div><small>Из твоего набора карточек</small><h3>${card.name} · ${money(card.amount)}</h3><p>${state.selectedOptional.includes(card.id) ? 'Эта покупка есть в твоём плане, но решение можно изменить.' : 'Ты не добавил эту покупку в план, но ещё можешь принять решение.'}</p></div>`;
         const actions = $('mn-m1-purchase-actions');
-        $('mn-m1-purchase-feedback').textContent = '';
         if (state.decision) {
             actions.innerHTML = `<div class="mn-m1-resolved">Решение принято: ${state.decision === 'paid' ? `оплачено ${money(card.amount)}` : card.alternativeText}</div><button class="mn-btn-start" type="button" id="mn-m1-next-event">Перейти к событию недели</button>`;
             $('mn-m1-next-event').addEventListener('click', () => show('event'));
@@ -321,10 +352,7 @@
         }
         actions.innerHTML = `<button class="mn-m1-action-btn is-primary" type="button" data-action="pay"><strong>Выбрать ${card.name.toLowerCase()} · ${money(card.amount)}</strong><span>Из доступного остатка</span></button><button class="mn-m1-action-btn" type="button" data-action="skip"><strong>${card.alternative}</strong><span>${card.alternativeText}</span></button>`;
         actions.querySelector('[data-action="pay"]').addEventListener('click', () => {
-            const result = payment(card, 'decision:' + card.id, 5);
-            if (result === false) { $('mn-m1-purchase-feedback').textContent = 'На эту покупку не хватает денег даже вместе с накоплениями. Выбери альтернативу.'; return; }
-            if (result === null) return;
-            state.decision = 'paid'; persist(); renderPurchase();
+            payment(card, 'decision:' + card.id, 5, () => { state.decision = 'paid'; persist(); renderPurchase(); });
         });
         actions.querySelector('[data-action="skip"]').addEventListener('click', () => { state.decision = 'free'; persist(); renderPurchase(); });
     }
@@ -335,7 +363,6 @@
         $('mn-m1-event-stats').innerHTML = stat('Можно потратить', money(available())) + stat('На цель', money(state.goalLeft)) + stat('До конца', '1 день');
         $('mn-m1-event-card').innerHTML = `<div class="mn-m1-decision-card__icon">${card.emoji}</div><div><small>Из твоего набора карточек</small><h3>${card.name} · ${money(card.amount)}</h3><p>${card.text}</p></div>`;
         const actions = $('mn-m1-event-actions');
-        $('mn-m1-event-feedback').textContent = '';
         if (state.eventDecision) {
             actions.innerHTML = `<div class="mn-m1-resolved">${state.eventDecision === 'paid' ? `Расход оплачен. Задача «${card.task}» будет выполнена.` : `Расход отложен. ${card.consequence}.`}</div><button class="mn-btn-start" type="button" id="mn-m1-show-summary">Посмотреть итоги</button>`;
             $('mn-m1-show-summary').addEventListener('click', () => show('summary'));
@@ -343,15 +370,14 @@
         }
         actions.innerHTML = `<button class="mn-m1-action-btn is-primary" type="button" data-action="pay"><strong>Оплатить · ${money(card.amount)}</strong><span>Выполнить задачу недели</span></button><button class="mn-m1-action-btn" type="button" data-action="postpone"><strong>Отложить расход</strong><span>${card.consequence}</span></button>`;
         actions.querySelector('[data-action="pay"]').addEventListener('click', () => {
-            const result = payment(card, 'event:' + card.id, 6);
-            if (result === false) { $('mn-m1-event-feedback').textContent = 'На оплату не хватает денег. Можно отложить расход и увидеть последствия в итогах.'; return; }
-            if (result === null) return;
-            state.eventDecision = 'paid'; persist(); renderEvent();
+            payment(card, 'event:' + card.id, 6, () => { state.eventDecision = 'paid'; persist(); renderEvent(); });
         });
         actions.querySelector('[data-action="postpone"]').addEventListener('click', () => { state.eventDecision = 'postponed'; persist(); renderEvent(); });
     }
     function renderSummary() {
-        const current = scenario(), success = state.eventDecision === 'paid' && state.goalLeft >= state.goal && state.money >= 0;
+        const current = scenario();
+        const taskCompleted = state.eventDecision === 'paid';
+        const success = taskCompleted && state.goalLeft >= state.goal && state.money >= 0;
         $('mn-m1-summary-icon').textContent = success ? '🎉' : '🤔';
         $('mn-m1-summary-title').textContent = success ? 'Неделя пройдена. Цель сохранена!' : 'Неделю можно спланировать лучше';
         $('mn-m1-summary-lead').textContent = success ? 'Ты оплатил обязательное и выбрал, что важно тебе.' : 'Посмотри на результат и попробуй изменить план этого же набора.';
@@ -363,18 +389,26 @@
         }).join('') : '<p>Пока нет оплаченных операций.</p>';
         const resultItems = [
             `<span class="mn-m1-list__item"><span>Обязательные платежи</span><b>✓ Оплачены</b></span>`,
-            `<span class="mn-m1-list__item"><span>Задача недели</span><b class="${state.eventDecision === 'paid' ? 'is-ok' : 'is-bad'}">${state.eventDecision === 'paid' ? '✓ Выполнена' : '✗ Не выполнена'}</b></span>`,
+            `<span class="mn-m1-list__item"><span>Задача недели</span><b class="${taskCompleted ? 'is-ok' : 'is-bad'}">${taskCompleted ? '✓ Выполнена' : '✗ Не выполнена'}</b></span>`,
             `<span class="mn-m1-list__item"><span>Свободный остаток</span><b>${money(available())}</b></span>`
         ];
         $('mn-m1-result-list').innerHTML = resultItems.join('');
         const message = success ? `Твои решения сработали: ${state.decision === 'paid' ? 'выбранная покупка вписалась в бюджет. ' : 'ты выбрал бесплатную альтернативу. '}Цель сохранена, а обязательная задача выполнена.` : `${state.eventDecision !== 'paid' ? `${current.event.consequence}. ` : ''}${state.goalLeft < state.goal ? 'Для оплаты пришлось взять часть денег с цели. ' : ''}Переиграй этот набор и собери другой план.`;
         $('mn-m1-summary-message').textContent = message;
-        $('mn-m1-finish-btn').hidden = !success;
+        const canAdvance = taskCompleted && success;
+        $('mn-m1-finish-btn').hidden = !canAdvance;
+        setCourseNextVisibility(canAdvance);
     }
     function replaySame() {
         const previousOrder = [...state.cardOrder];
-        state = freshState(state.scenarioId); state.cardOrder = previousOrder; state.queue = [...previousOrder];
-        resumePhase = 'intro'; persist(); syncResumeButton(); show('intro');
+        state = freshState(state.scenarioId);
+        state.cardOrder = previousOrder;
+        state.queue = [...previousOrder];
+        state.caught = [...previousOrder];
+        state.sorted = Object.fromEntries(allCards().map(card => [card.id, card.type]));
+        state.phase = 'plan';
+        resumePhase = 'plan';
+        persist(); syncResumeButton(); show('plan');
     }
     function newWeek() {
         const options = SCENARIOS.filter(item => item.id !== state.scenarioId);
@@ -383,6 +417,7 @@
     }
     function bindStaticEvents() {
         $('mn-m1-start-btn').addEventListener('click', startNewGame);
+        $('mn-m1-modal').addEventListener('click', event => { if (event.target === event.currentTarget) closeModal(); });
         $('mn-m1-resume-btn').addEventListener('click', () => {
             if (!hasResumableAttempt()) { syncResumeButton(); return; }
             show(resumePhase);
@@ -406,7 +441,7 @@
         $('mn-m1-new-week-btn').addEventListener('click', newWeek);
         $('mn-m1-finish-btn').addEventListener('click', () => {
             if (window.MNFinish && typeof window.MNFinish.go === 'function') window.MNFinish.go();
-            else window.alert('Не удалось перейти дальше. Обновите страницу и попробуйте ещё раз.');
+            else showError('Не удалось перейти дальше', 'Обновите страницу и попробуйте ещё раз.');
         });
     }
     bindStaticEvents();
