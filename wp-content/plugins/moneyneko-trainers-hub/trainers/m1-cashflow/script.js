@@ -78,7 +78,8 @@
     let fallingTimer = null;
     let activeFall = null;
     let selectedSortCard = null;
-    let state = loadState() || freshState(SCENARIOS[0].id);
+    const restoredState = loadState();
+    let state = restoredState || freshState(SCENARIOS[0].id);
     let resumePhase = state.phase;
 
     function scenario() { return SCENARIOS.find(item => item.id === state.scenarioId) || SCENARIOS[0]; }
@@ -108,6 +109,13 @@
     function allCardsForScenario(scenarioId) { const current = SCENARIOS.find(item => item.id === scenarioId) || SCENARIOS[0]; return [...current.income, ...current.required, ...current.optional, current.event]; }
     function persist() {
         try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { console.warn('[MoneyNeko M1]', error); }
+    }
+    function hasResumableAttempt(candidate = state) {
+        if (!candidate || !['catch', 'sort', 'plan', 'purchase', 'event'].includes(candidate.phase)) return false;
+        return candidate.caught.length > 0 || Object.keys(candidate.sorted).length > 0 || candidate.weekStarted;
+    }
+    function syncResumeButton() {
+        $('mn-m1-resume-btn').hidden = !hasResumableAttempt();
     }
     function clearFall() {
         if (fallingTimer) window.clearInterval(fallingTimer);
@@ -155,6 +163,15 @@
         $('mn-caught-count').textContent = state.caught.length;
         show('catch');
     }
+    function startNewGame() {
+        const scenarioId = state.scenarioId;
+        state = freshState(scenarioId);
+        resumePhase = 'intro';
+        selectedSortCard = null;
+        syncResumeButton();
+        persist();
+        startRound();
+    }
     function renderCatch() {
         $('mn-caught-count').textContent = state.caught.length;
         $('mn-cat').style.left = state.catLane === 0 ? '25%' : '75%';
@@ -179,7 +196,7 @@
         node.className = 'mn-falling-card';
         node.dataset.lane = String(lane);
         node.style.left = lane === 0 ? '25%' : '75%';
-        node.innerHTML = `<span class="emoji">${card.emoji}</span><strong>${card.name}</strong><br>${money(card.amount)}`;
+        node.innerHTML = `<span class="emoji">${card.emoji}</span><span class="mn-falling-card__name">${card.name}</span><span class="mn-falling-card__amount">${money(card.amount)}</span>`;
         $('mn-catch-area').appendChild(node);
         activeFall = node;
         let top = -105;
@@ -357,7 +374,7 @@
     function replaySame() {
         const previousOrder = [...state.cardOrder];
         state = freshState(state.scenarioId); state.cardOrder = previousOrder; state.queue = [...previousOrder];
-        resumePhase = 'intro'; persist(); show('intro');
+        resumePhase = 'intro'; persist(); syncResumeButton(); show('intro');
     }
     function newWeek() {
         const options = SCENARIOS.filter(item => item.id !== state.scenarioId);
@@ -365,8 +382,11 @@
         persist(); startRound();
     }
     function bindStaticEvents() {
-        $('mn-m1-start-btn').addEventListener('click', startRound);
-        $('mn-m1-resume-btn').addEventListener('click', () => show(resumePhase));
+        $('mn-m1-start-btn').addEventListener('click', startNewGame);
+        $('mn-m1-resume-btn').addEventListener('click', () => {
+            if (!hasResumableAttempt()) { syncResumeButton(); return; }
+            show(resumePhase);
+        });
         $('mn-btn-left').addEventListener('click', () => moveCat(0));
         $('mn-btn-right').addEventListener('click', () => moveCat(1));
         document.addEventListener('keydown', event => {
@@ -390,6 +410,6 @@
         });
     }
     bindStaticEvents();
-    if (state.phase !== 'intro') { $('mn-m1-resume-btn').hidden = false; }
-    show('intro');
+    syncResumeButton();
+    setProgress('intro');
 })();
