@@ -1,22 +1,67 @@
 <?php if ( ! defined( 'ABSPATH' ) ) { exit; } ?>
 
 <div class="mn-m2-app" id="mn-trainer-m2">
-    <header class="mn-m2-topline" aria-label="Прогресс недели">
-        <div class="mn-m2-pill" id="mn-m2-streak">🐱 Серия: —</div>
-        <div class="mn-m2-pill mn-m2-goal-pill" id="mn-m2-goal">🎯 Цель: —</div>
+    <header class="mn-m2-topline" aria-label="Показатели недели">
+        <div class="mn-m2-pill mn-m2-streak-pill" id="mn-m2-streak">
+            <span class="mn-m2-pill-icon" aria-hidden="true">🔥</span>
+            <span class="mn-m2-pill-copy"><strong>Серия</strong><small id="mn-m2-streak-caption">дней входа подряд</small></span>
+            <b id="mn-m2-streak-value">—</b>
+        </div>
+        <div class="mn-m2-pill mn-m2-goal-pill" id="mn-m2-goal">
+            <span class="mn-m2-pill-icon" aria-hidden="true">🎯</span>
+            <span class="mn-m2-pill-copy"><strong>На цель</strong><small id="mn-m2-goal-caption">появится после недели</small></span>
+            <b id="mn-m2-goal-value">—</b>
+        </div>
     </header>
 
     <section class="mn-m2-screen mn-m2-screen--active" id="mn-m2-source" aria-labelledby="mn-m2-source-title">
-        <div class="mn-m2-hero-icon" aria-hidden="true">🕵️</div>
-        <p class="mn-m2-eyebrow">ПРОДОЛЖЕНИЕ «УЧЕБНОЙ НЕДЕЛИ»</p>
-        <h1 class="mn-m2-title" id="mn-m2-source-title">Куда ушла неделя?</h1>
-        <p class="mn-m2-lead">Разберись по операциям из первого тренажёра: оцени расходы, найди незнакомые списания и посмотри, что осталось.</p>
-        <div class="mn-m2-source-message" id="mn-m2-source-message" role="status"></div>
-        <div class="mn-m2-source-actions">
-            <a class="mn-m2-button mn-m2-button--secondary" id="mn-m2-map-link" href="/главная/game/">К карте</a>
-            <button class="mn-m2-button" id="mn-m2-sample-button" type="button">Открыть учебный пример</button>
+        <div class="mn-m2-intro mn-m2-intro--empty">
+            <div class="mn-m2-intro-heading">
+                <div class="mn-m2-hero-icon" aria-hidden="true">🕵️</div>
+                <p class="mn-m2-eyebrow">РАЗБОР ТВОЕЙ НЕДЕЛИ</p>
+                <h1 class="mn-m2-title" id="mn-m2-source-title">Куда ушла неделя?</h1>
+                <p class="mn-m2-lead">Разберись по операциям из «Поймай свою неделю»: оцени расходы, найди незнакомые списания и посмотри, что осталось.</p>
+            </div>
+            <div class="mn-m2-source-message" id="mn-m2-source-message" role="status"></div>
+            <div class="mn-m2-intro-actions">
+                <a class="mn-m2-button mn-m2-button--secondary" id="mn-m2-map-link" href="/главная/game/">← К карте</a>
+                <button class="mn-m2-button" id="mn-m2-sample-button" type="button">Попробовать на примере</button>
+            </div>
+            <p class="mn-m2-footnote">Учебный пример будет отдельно отмечен и не выдаётся за твои личные данные.</p>
         </div>
-        <p class="mn-m2-footnote">Учебный пример будет подписан и не выдаётся за твои личные данные.</p>
+    </section>
+
+    <section class="mn-m2-screen" id="mn-m2-intro" aria-labelledby="mn-m2-intro-title">
+        <div class="mn-m2-intro">
+            <div class="mn-m2-intro-heading">
+                <div class="mn-m2-hero-icon mn-m2-hero-icon--detective" aria-hidden="true">🕵️</div>
+                <p class="mn-m2-eyebrow" id="mn-m2-intro-badge">ДАННЫЕ ИЗ «ПОЙМАЙ СВОЮ НЕДЕЛЮ»</p>
+                <h1 class="mn-m2-title" id="mn-m2-intro-title">Готов посмотреть, куда ушли деньги?</h1>
+                <p class="mn-m2-lead" id="mn-m2-intro-week">На основе завершённой попытки тренажёра «Поймай свою неделю»</p>
+            </div>
+
+            <div class="mn-m2-intro-stats" aria-label="Итоги недели">
+                <div class="mn-m2-intro-stat mn-m2-intro-stat--income"><span>Пришло</span><strong id="mn-m2-intro-income">—</strong><small id="mn-m2-intro-income-count">—</small></div>
+                <div class="mn-m2-intro-stat mn-m2-intro-stat--expense"><span>Потрачено</span><strong id="mn-m2-intro-expenses">—</strong><small id="mn-m2-intro-expense-count">—</small></div>
+                <div class="mn-m2-intro-stat mn-m2-intro-stat--goal"><span>На цель</span><strong id="mn-m2-intro-goal">—</strong><small>отложено</small></div>
+                <div class="mn-m2-intro-stat mn-m2-intro-stat--free"><span>Свободно</span><strong id="mn-m2-intro-free">—</strong><small>после цели</small></div>
+            </div>
+
+            <div class="mn-m2-intro-plan">
+                <h2>Что будем делать</h2>
+                <ol>
+                    <li><span>1</span><p><strong>Оценим расходы</strong><small>Сначала прикинь сумму по памяти.</small></p></li>
+                    <li><span>2</span><p><strong>Найдём три покупки</strong><small>Подсказки помогут узнать списания.</small></p></li>
+                    <li><span>3</span><p><strong>Соберём картину недели</strong><small>Распределим расходы и посмотрим остаток.</small></p></li>
+                </ol>
+            </div>
+
+            <div class="mn-m2-intro-note" id="mn-m2-intro-note">Для разбора используются только операции из завершённой попытки тренажёра «Поймай свою неделю».</div>
+            <div class="mn-m2-intro-actions">
+                <button class="mn-m2-button" id="mn-m2-start-review" type="button">Начать разбор недели <span aria-hidden="true">→</span></button>
+                <a class="mn-m2-intro-map-link" id="mn-m2-intro-map-link" href="/главная/game/">Вернуться к карте</a>
+            </div>
+        </div>
     </section>
 
     <section class="mn-m2-screen" id="mn-m2-guess" aria-labelledby="mn-m2-guess-title">

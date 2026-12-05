@@ -123,15 +123,26 @@ add_filter( 'tutor_course_content_icon', function( $icon, $post_type ) {
 
 // 3. РЕГИСТРАЦИЯ ВСЕХ РЕСУРСОВ (БЕЗ ИХ АВТОМАТИЧЕСКОЙ ЗАГРУЗКИ)
 add_action( 'wp_enqueue_scripts', function () {
+    $asset_version = function ( $relative_path ) {
+        $asset_path = MN_HUB_PATH . ltrim( $relative_path, '/' );
+        return is_file( $asset_path ) ? (string) filemtime( $asset_path ) : MN_HUB_VERSION;
+    };
+
     // Регистрируем ресурсы Тренажера 1
-    wp_register_style( 'mn-m1-style', MN_HUB_URL . 'trainers/m1-cashflow/style.css', [], MN_HUB_VERSION );
-    wp_register_script( 'mn-m1-script', MN_HUB_URL . 'trainers/m1-cashflow/script.js', [], MN_HUB_VERSION, true );
+    $m1_style = 'trainers/m1-cashflow/style.css';
+    $m1_script = 'trainers/m1-cashflow/script.js';
+    wp_register_style( 'mn-m1-style', MN_HUB_URL . $m1_style, [], $asset_version( $m1_style ) );
+    wp_register_script( 'mn-m1-script', MN_HUB_URL . $m1_script, [], $asset_version( $m1_script ), true );
     // Регистрируем ресурсы Тренажера 2
-    wp_register_style( 'mn-m2-style', MN_HUB_URL . 'trainers/m2-kiosk/style.css', [], MN_HUB_VERSION );
-    wp_register_script( 'mn-m2-script', MN_HUB_URL . 'trainers/m2-kiosk/script.js', [], MN_HUB_VERSION, true );
+    $m2_style = 'trainers/m2-kiosk/style.css';
+    $m2_script = 'trainers/m2-kiosk/script.js';
+    wp_register_style( 'mn-m2-style', MN_HUB_URL . $m2_style, [], $asset_version( $m2_style ) );
+    wp_register_script( 'mn-m2-script', MN_HUB_URL . $m2_script, [], $asset_version( $m2_script ), true );
     // Регистрируем ресурсы Тренажера 3
-    wp_register_style( 'mn-m3-style', MN_HUB_URL . 'trainers/m3-hidden-object/style.css', [], MN_HUB_VERSION );
-    wp_register_script( 'mn-m3-script', MN_HUB_URL . 'trainers/m3-hidden-object/script.js', [], MN_HUB_VERSION, true );
+    $m3_style = 'trainers/m3-hidden-object/style.css';
+    $m3_script = 'trainers/m3-hidden-object/script.js';
+    wp_register_style( 'mn-m3-style', MN_HUB_URL . $m3_style, [], $asset_version( $m3_style ) );
+    wp_register_script( 'mn-m3-script', MN_HUB_URL . $m3_script, [], $asset_version( $m3_script ), true );
 } );
 
 // 4. ПОДКЛЮЧЕНИЕ ШАБЛОНА ДЛЯ СТРАНИЦ ТРЕНАЖЕРОВ

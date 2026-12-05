@@ -24,6 +24,25 @@
     let activeDetective = 0;
     let uiFeedback = { income: '', largest: '', remaining: '', quiz: '' };
 
+    function dayWord(count) {
+        const lastTwo = count % 100;
+        const last = count % 10;
+        if (lastTwo >= 11 && lastTwo <= 14) return 'дней';
+        if (last === 1) return 'день';
+        if (last >= 2 && last <= 4) return 'дня';
+        return 'дней';
+    }
+    function renderHeader(sourceData) {
+        const streak = Math.max(0, Math.floor(Number(context.streak) || 0));
+        $('mn-m2-streak').hidden = streak < 1;
+        if (streak > 0) {
+            $('mn-m2-streak-value').textContent = streak + ' ' + dayWord(streak);
+            $('mn-m2-streak-caption').textContent = 'входы в аккаунт подряд';
+        }
+        $('mn-m2-goal-value').textContent = sourceData ? money(sourceData.goalRemaining) : '—';
+        $('mn-m2-goal-caption').textContent = sourceData ? 'отложено на этой неделе' : 'появится после недели';
+    }
+
     const sample = {
         version: 1,
         attemptId: 'demo-week-v1',
@@ -83,7 +102,7 @@
         const endingBalance = Math.round(Number(snapshot.endingBalance) || 0);
         return {
             attemptId: String(snapshot.attemptId),
-            scenarioName: String(snapshot.scenarioName || 'Неделя из первого тренажёра'),
+            scenarioName: String(snapshot.scenarioName || 'Учебная неделя'),
             isSample: false,
             goal: Math.max(0, Math.round(Number(snapshot.goal) || goalRemaining)),
             goalRemaining,
@@ -106,7 +125,7 @@
         return {
             version: 1,
             attemptId: source.attemptId,
-            stage: 'guess',
+            stage: 'intro',
             estimate: guess,
             detectiveAnswers: {},
             hintsShown: {},
@@ -127,8 +146,8 @@
         try {
             const saved = JSON.parse(window.localStorage.getItem(stateKey));
             if (!saved || saved.version !== 1 || saved.attemptId !== source.attemptId) return fallback;
-            const stages = ['guess', 'detective', 'categories', 'quiz', 'result'];
-            fallback.stage = stages.includes(saved.stage) ? saved.stage : 'guess';
+            const stages = ['intro', 'guess', 'detective', 'categories', 'quiz', 'result'];
+            fallback.stage = stages.includes(saved.stage) ? saved.stage : 'intro';
             fallback.estimate = Math.max(0, Math.min(Math.max(source.totalIncome, source.totalExpenses, 1000), Math.round(Number(saved.estimate) || 0)));
             fallback.detectiveAnswers = saved.detectiveAnswers && typeof saved.detectiveAnswers === 'object' ? saved.detectiveAnswers : {};
             fallback.hintsShown = saved.hintsShown && typeof saved.hintsShown === 'object' ? saved.hintsShown : {};
@@ -152,19 +171,36 @@
         document.body.classList.add('mn-hide-sidebar');
         activeDetective = getMysteries().findIndex(item => !state.detectiveAnswers[item.id]);
         if (activeDetective < 0) activeDetective = Math.max(0, getMysteries().length - 1);
-        $('mn-m2-streak').textContent = Number(context.streak) > 0 ? '🔥 Серия: ' + Number(context.streak) : '🐱 Разбор недели';
-        $('mn-m2-goal').textContent = '🎯 На цель: ' + money(source.goalRemaining);
+        renderHeader(source);
         $('mn-m2-map-link').href = String(context.gameUrl || $('mn-m2-map-link').href);
+        $('mn-m2-intro-map-link').href = String(context.gameUrl || $('mn-m2-intro-map-link').href);
         render();
     }
     function render() {
         if (!source || !state) return;
         showScreen(state.stage);
+        if (state.stage === 'intro') renderIntro();
         if (state.stage === 'guess') renderGuess();
         if (state.stage === 'detective') renderDetective();
         if (state.stage === 'categories') renderCategories();
         if (state.stage === 'quiz') renderQuiz();
         if (state.stage === 'result') renderResult();
+    }
+    function renderIntro() {
+        const income = getIncome();
+        const expenses = getExpenses();
+        $('mn-m2-intro-badge').textContent = source.isSample ? 'УЧЕБНЫЙ ПРИМЕР' : 'НА ОСНОВЕ ТРЕНАЖЁРА «ПОЙМАЙ СВОЮ НЕДЕЛЮ»';
+        $('mn-m2-intro-title').textContent = source.isSample ? 'Попробуем разобрать пример?' : 'Готов посмотреть, куда ушли деньги?';
+        $('mn-m2-intro-week').textContent = source.isSample ? 'Учебный пример · суммы вымышлены для знакомства с тренажёром' : 'Сценарий «' + source.scenarioName + '» · завершённая попытка тренажёра «Поймай свою неделю»';
+        $('mn-m2-intro-income').textContent = money(source.totalIncome);
+        $('mn-m2-intro-expenses').textContent = money(source.totalExpenses);
+        $('mn-m2-intro-goal').textContent = money(source.goalRemaining);
+        $('mn-m2-intro-free').textContent = money(source.freeBalance);
+        $('mn-m2-intro-income-count').textContent = income.length + (income.length === 1 ? ' источник' : income.length < 5 ? ' источника' : ' источников');
+        $('mn-m2-intro-expense-count').textContent = expenses.length + (expenses.length === 1 ? ' операция' : expenses.length < 5 ? ' операции' : ' операций');
+        $('mn-m2-intro-note').textContent = source.isSample
+            ? 'Это отдельный учебный пример. Его операции не связаны с твоими личными данными из тренажёра «Поймай свою неделю».'
+            : 'В разбор попадут только поступления и расходы из завершённой попытки тренажёра «Поймай свою неделю». Ошибка в оценке не штрафуется, реальные операции не изменяются.';
     }
     function renderGuess() {
         const range = $('mn-m2-estimate-range');
@@ -306,9 +342,9 @@
     }
     function showSourceScreen(message) {
         $('mn-m2-source-message').textContent = message;
-        $('mn-m2-streak').textContent = Number(context.streak) > 0 ? '🔥 Серия: ' + Number(context.streak) : '🐱 Разбор недели';
-        $('mn-m2-goal').textContent = '🎯 Сначала закончи M1';
+        renderHeader(null);
         $('mn-m2-map-link').href = String(context.gameUrl || $('mn-m2-map-link').href);
+        $('mn-m2-intro-map-link').href = String(context.gameUrl || $('mn-m2-intro-map-link').href);
         showScreen('source');
     }
     function beginDetective() {
@@ -350,6 +386,9 @@
             const normalized = normalizeSnapshot(Object.assign({}, sample, { isSample: true }));
             normalized.isSample = true;
             setSource(normalized);
+        } else if (target.id === 'mn-m2-start-review') {
+            state.stage = 'guess';
+            saveAndRender();
         } else if (target.hasAttribute('data-estimate-step')) {
             const max = Math.max(source.totalIncome, source.totalExpenses, 1000);
             state.estimate = Math.min(max, Math.max(0, state.estimate + Number(target.dataset.estimateStep)));
@@ -407,6 +446,7 @@
             saveAndRender();
         } else if (target.id === 'mn-m2-replay') {
             state = initialState();
+            state.stage = 'guess';
             uiFeedback = { income: '', largest: '', remaining: '', quiz: '' };
             activeDetective = 0;
             saveAndRender();
@@ -419,6 +459,6 @@
     let savedSnapshot = null;
     try { savedSnapshot = JSON.parse(window.localStorage.getItem(sourceKey)); } catch (error) { savedSnapshot = null; }
     if (!startWithSnapshot(savedSnapshot)) {
-        showSourceScreen('Успешная неделя из первого тренажёра пока не найдена. Закончи M1, чтобы продолжить со своими операциями, или открой отдельный учебный пример.');
+        showSourceScreen('Завершённая попытка тренажёра «Поймай свою неделю» пока не найдена. Пройди его, чтобы продолжить со своими операциями, или открой отдельный учебный пример.');
     }
 }());
