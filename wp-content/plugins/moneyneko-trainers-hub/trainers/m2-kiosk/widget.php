@@ -42,9 +42,9 @@
 
             <div class="mn-m2-intro-stats" aria-label="Итоги недели">
                 <div class="mn-m2-intro-stat mn-m2-intro-stat--income"><span>Пришло</span><strong id="mn-m2-intro-income">—</strong><small id="mn-m2-intro-income-count">—</small></div>
-                <div class="mn-m2-intro-stat mn-m2-intro-stat--expense"><span>Потрачено</span><strong id="mn-m2-intro-expenses">—</strong><small id="mn-m2-intro-expense-count">—</small></div>
+                <div class="mn-m2-intro-stat mn-m2-intro-stat--expense"><span>Оплачено расходов</span><strong id="mn-m2-intro-expenses">—</strong><small id="mn-m2-intro-expense-count">операций в истории</small></div>
                 <div class="mn-m2-intro-stat mn-m2-intro-stat--goal"><span>На цель</span><strong id="mn-m2-intro-goal">—</strong><small>отложено</small></div>
-                <div class="mn-m2-intro-stat mn-m2-intro-stat--free"><span>Свободно</span><strong id="mn-m2-intro-free">—</strong><small>после цели</small></div>
+                <div class="mn-m2-intro-stat mn-m2-intro-stat--free"><span>Период</span><strong>7 дней</strong><small>финансовой недели</small></div>
             </div>
 
             <div class="mn-m2-intro-plan">
@@ -71,7 +71,7 @@
         <div class="mn-m2-card mn-m2-guess-card">
             <div class="mn-m2-stat-line"><span>Пришло за неделю</span><strong id="mn-m2-income-total">—</strong></div>
             <label class="mn-m2-question" for="mn-m2-estimate-range">Как думаешь, сколько ты потратил?</label>
-            <output class="mn-m2-estimate" id="mn-m2-estimate-output" for="mn-m2-estimate-range">0 ₽</output>
+            <output class="mn-m2-estimate" id="mn-m2-estimate-output" for="mn-m2-estimate-range">Выбери сумму</output>
             <input id="mn-m2-estimate-range" class="mn-m2-range" type="range" min="0" max="10000" step="100" value="0">
             <div class="mn-m2-range-labels"><span>0 ₽</span><span id="mn-m2-range-max">—</span></div>
             <div class="mn-m2-stepper" aria-label="Изменить оценку">
@@ -79,8 +79,16 @@
                 <button class="mn-m2-step-button" type="button" data-estimate-step="100" aria-label="Увеличить оценку на 100 рублей">+ 100 ₽</button>
             </div>
         </div>
+        <div class="mn-m2-card mn-m2-estimate-reveal" id="mn-m2-estimate-reveal" aria-live="polite" hidden>
+            <p class="mn-m2-eyebrow">СВЕРКА С ФАКТОМ</p>
+            <div class="mn-m2-comparison-values">
+                <div><span>Твоя оценка</span><strong id="mn-m2-confirmed-estimate">—</strong></div>
+                <div><span>По операциям</span><strong id="mn-m2-actual-expenses">—</strong></div>
+            </div>
+            <p class="mn-m2-comparison-gap" id="mn-m2-estimate-difference"></p>
+        </div>
         <div class="mn-m2-tip"><span aria-hidden="true">🐱</span><p id="mn-m2-guess-note">Штрафа за промах нет. После оценки увидишь реальные операции.</p></div>
-        <div class="mn-m2-actions"><button class="mn-m2-button" id="mn-m2-open-statement" type="button">Открыть сводку банка 💳</button><p class="mn-m2-footnote">Вводить каждую покупку заново не нужно.</p></div>
+        <div class="mn-m2-actions"><button class="mn-m2-button" id="mn-m2-open-statement" type="button" disabled>Сверить с фактом →</button><p class="mn-m2-footnote">Сначала выбери свою оценку. Штрафа за промах нет.</p></div>
     </section>
 
     <section class="mn-m2-screen" id="mn-m2-detective" aria-labelledby="mn-m2-detective-title">

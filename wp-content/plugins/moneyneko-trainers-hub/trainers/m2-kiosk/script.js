@@ -119,14 +119,17 @@
     function getMysteries() {
         return getExpenses().slice().sort((a, b) => (b.mysteryPriority - a.mysteryPriority) || a.day - b.day || a.time.localeCompare(b.time)).slice(0, Math.min(3, getExpenses().length));
     }
+    function estimateMaximum() {
+        return Math.max(1000, Math.ceil(source.totalIncome / 100) * 100);
+    }
     function initialState() {
-        const max = Math.max(source.totalIncome, source.totalExpenses, 1000);
-        const guess = Math.min(max, Math.round((source.totalIncome * 0.6) / 100) * 100);
         return {
             version: 1,
             attemptId: source.attemptId,
             stage: 'intro',
-            estimate: guess,
+            estimate: null,
+            estimateConfirmed: false,
+            estimateRevealed: false,
             detectiveAnswers: {},
             hintsShown: {},
             categoryAssignments: {},
@@ -148,7 +151,14 @@
             if (!saved || saved.version !== 1 || saved.attemptId !== source.attemptId) return fallback;
             const stages = ['intro', 'guess', 'detective', 'categories', 'quiz', 'result'];
             fallback.stage = stages.includes(saved.stage) ? saved.stage : 'intro';
-            fallback.estimate = Math.max(0, Math.min(Math.max(source.totalIncome, source.totalExpenses, 1000), Math.round(Number(saved.estimate) || 0)));
+            const passedEstimateStage = ['detective', 'categories', 'quiz', 'result'].includes(fallback.stage);
+            fallback.estimateConfirmed = (typeof saved.estimateConfirmed === 'boolean' ? saved.estimateConfirmed : passedEstimateStage)
+                && saved.estimate !== null
+                && Number.isFinite(Number(saved.estimate));
+            fallback.estimateRevealed = Boolean(saved.estimateRevealed) || passedEstimateStage;
+            fallback.estimate = fallback.estimateConfirmed
+                ? Math.max(0, Math.min(estimateMaximum(), Math.round(Number(saved.estimate) || 0)))
+                : null;
             fallback.detectiveAnswers = saved.detectiveAnswers && typeof saved.detectiveAnswers === 'object' ? saved.detectiveAnswers : {};
             fallback.hintsShown = saved.hintsShown && typeof saved.hintsShown === 'object' ? saved.hintsShown : {};
             fallback.categoryAssignments = saved.categoryAssignments && typeof saved.categoryAssignments === 'object' ? saved.categoryAssignments : {};
@@ -193,26 +203,41 @@
         $('mn-m2-intro-title').textContent = source.isSample ? 'Попробуем разобрать пример?' : 'Готов посмотреть, куда ушли деньги?';
         $('mn-m2-intro-week').textContent = source.isSample ? 'Учебный пример · суммы вымышлены для знакомства с тренажёром' : 'Сценарий «' + source.scenarioName + '» · завершённая попытка тренажёра «Поймай свою неделю»';
         $('mn-m2-intro-income').textContent = money(source.totalIncome);
-        $('mn-m2-intro-expenses').textContent = money(source.totalExpenses);
+        $('mn-m2-intro-expenses').textContent = String(expenses.length);
         $('mn-m2-intro-goal').textContent = money(source.goalRemaining);
-        $('mn-m2-intro-free').textContent = money(source.freeBalance);
         $('mn-m2-intro-income-count').textContent = income.length + (income.length === 1 ? ' источник' : income.length < 5 ? ' источника' : ' источников');
-        $('mn-m2-intro-expense-count').textContent = expenses.length + (expenses.length === 1 ? ' операция' : expenses.length < 5 ? ' операции' : ' операций');
+        $('mn-m2-intro-expense-count').textContent = expenses.length === 1 ? 'оплаченная операция' : expenses.length < 5 ? 'оплаченные операции' : 'оплаченных операций';
         $('mn-m2-intro-note').textContent = source.isSample
             ? 'Это отдельный учебный пример. Его операции не связаны с твоими личными данными из тренажёра «Поймай свою неделю».'
             : 'В разбор попадут только поступления и расходы из завершённой попытки тренажёра «Поймай свою неделю». Ошибка в оценке не штрафуется, реальные операции не изменяются.';
     }
     function renderGuess() {
         const range = $('mn-m2-estimate-range');
-        const max = Math.max(source.totalIncome, source.totalExpenses, 1000);
+        const max = estimateMaximum();
+        const confirmed = state.estimateConfirmed && state.estimate !== null && Number.isFinite(Number(state.estimate));
         range.max = String(max);
-        range.value = String(Math.min(max, Math.max(0, state.estimate)));
-        $('mn-m2-estimate-output').textContent = money(state.estimate);
+        range.value = String(confirmed ? Math.min(max, Math.max(0, state.estimate)) : Math.round(max / 200) * 100);
+        range.disabled = Boolean(state.estimateRevealed);
+        $('mn-m2-estimate-output').textContent = confirmed ? money(state.estimate) : 'Выбери сумму';
         $('mn-m2-income-total').textContent = money(source.totalIncome);
         $('mn-m2-range-max').textContent = money(max);
+        const reveal = $('mn-m2-estimate-reveal');
+        reveal.hidden = !state.estimateRevealed;
+        const continueButton = $('mn-m2-open-statement');
+        continueButton.disabled = !confirmed;
+        continueButton.textContent = state.estimateRevealed ? 'Перейти к сводке банка →' : 'Сверить с фактом →';
+        root.querySelectorAll('[data-estimate-step]').forEach(button => { button.disabled = Boolean(state.estimateRevealed); });
+        if (state.estimateRevealed && confirmed) {
+            const difference = source.totalExpenses - state.estimate;
+            $('mn-m2-confirmed-estimate').textContent = money(state.estimate);
+            $('mn-m2-actual-expenses').textContent = money(source.totalExpenses);
+            $('mn-m2-estimate-difference').textContent = difference === 0
+                ? 'Твоя оценка совпала с фактом.'
+                : 'По факту потрачено на ' + money(Math.abs(difference)) + (difference > 0 ? ' больше, чем ты оценил.' : ' меньше, чем ты оценил.');
+        }
         $('mn-m2-guess-note').textContent = source.isSample
-            ? 'Это учебный пример. Оценка ни на что не влияет — сравнишь её с учебными данными.'
-            : 'Штрафа за промах нет. После оценки увидишь реальные операции из своей недели.';
+            ? 'Это учебный пример. Сначала оцени расходы, затем сравнишь ответ с учебными данными.'
+            : 'Штрафа за промах нет. Сначала оцени расходы по памяти — затем сравнишь ответ с операциями своей недели.';
     }
     function transactionRow(transaction, hidden) {
         const label = hidden ? 'Оплата картой · покупка не распознана' : transaction.statementLabel;
@@ -371,7 +396,9 @@
     root.addEventListener('input', event => {
         if (event.target.id === 'mn-m2-estimate-range') {
             state.estimate = Math.round(Number(event.target.value) || 0);
+            state.estimateConfirmed = true;
             $('mn-m2-estimate-output').textContent = money(state.estimate);
+            $('mn-m2-open-statement').disabled = false;
             persist();
         }
         if (event.target.id === 'mn-m2-remaining-answer') {
@@ -390,11 +417,19 @@
             state.stage = 'guess';
             saveAndRender();
         } else if (target.hasAttribute('data-estimate-step')) {
-            const max = Math.max(source.totalIncome, source.totalExpenses, 1000);
-            state.estimate = Math.min(max, Math.max(0, state.estimate + Number(target.dataset.estimateStep)));
+            const max = estimateMaximum();
+            const current = state.estimateConfirmed ? state.estimate : Math.round(max / 200) * 100;
+            state.estimate = Math.min(max, Math.max(0, current + Number(target.dataset.estimateStep)));
+            state.estimateConfirmed = true;
             saveAndRender();
         } else if (target.id === 'mn-m2-open-statement') {
-            beginDetective();
+            if (!state.estimateConfirmed || !Number.isFinite(Number(state.estimate))) return;
+            if (!state.estimateRevealed) {
+                state.estimateRevealed = true;
+                saveAndRender();
+            } else {
+                beginDetective();
+            }
         } else if (target.hasAttribute('data-detective-choice')) {
             const mysteries = getMysteries();
             const current = mysteries.find(item => !state.detectiveAnswers[item.id]);
