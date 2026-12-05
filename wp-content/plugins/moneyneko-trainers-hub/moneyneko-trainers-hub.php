@@ -144,6 +144,25 @@ add_filter( 'template_include', function ( $template ) {
     return $template;
 }, 99 );
 
+/** Small page context for browser-local trainer attempt handoff. No attempt data is sent to the server. */
+function mn_hub_get_trainer_client_context() {
+    $content_id = absint( get_queried_object_id() );
+    $course_id  = 0;
+    if ( $content_id && function_exists( 'tutor_utils' ) && method_exists( tutor_utils(), 'get_course_id_by' ) ) {
+        $course_id = absint( tutor_utils()->get_course_id_by( 'lesson', $content_id ) );
+    }
+
+    $user_id = get_current_user_id();
+    $streak  = $user_id ? (int) get_user_meta( $user_id, '_mn_login_streak', true ) : 0;
+    return array(
+        'userId'    => absint( $user_id ),
+        'courseId'  => $course_id,
+        'contentId' => $content_id,
+        'streak'    => max( 0, $streak ),
+        'gameUrl'   => home_url( '/главная/game/' ),
+    );
+}
+
 // ==========================================
 // 5. ШОРТКОД ДЛЯ 1 ТРЕНАЖЕРА: [mn_trainer_m1]
 // ==========================================
@@ -153,6 +172,7 @@ add_shortcode( 'mn_trainer_m1', function () {
     // Подключаем ресурсы
     wp_enqueue_style( 'mn-m1-style' );
     wp_enqueue_script( 'mn-m1-script' );
+    wp_localize_script( 'mn-m1-script', 'mnM1Data', mn_hub_get_trainer_client_context() );
 
     ob_start();
     include MN_HUB_PATH . 'trainers/m1-cashflow/widget.php';
@@ -168,6 +188,7 @@ add_shortcode( 'mn_trainer_m2', function () {
 
     wp_enqueue_style( 'mn-m2-style' );
     wp_enqueue_script( 'mn-m2-script' );
+    wp_localize_script( 'mn-m2-script', 'mnM2Data', mn_hub_get_trainer_client_context() );
 
     ob_start();
     include MN_HUB_PATH . 'trainers/m2-kiosk/widget.php';
