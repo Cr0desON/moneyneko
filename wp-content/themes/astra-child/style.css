@@ -1499,3 +1499,73 @@ body.privacy-policy article .wp-block-button__link:active {
         padding: 16px;
     }
 }
+
+/* Google-регистрация внутри формы Tutor LMS */
+#tutor-registration-wrap #nsl-custom-login-form-1 {
+    width: 100% !important;
+    margin: 8px 0 0 !important;
+}
+
+#tutor-registration-wrap .nsl-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Разделитель: линия только по бокам, без линии под текстом */
+#tutor-registration-wrap .nsl-container::before {
+    content: "или регистрация через";
+    display: block;
+    box-sizing: border-box;
+    margin: 8px 0 12px;
+    padding: 4px 0;
+    color: #2c3e50;
+    font-family: "Balsamiq Sans", cursive, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    text-align: center;
+    background:
+            linear-gradient(
+                    rgba(44, 62, 80, 0.25),
+                    rgba(44, 62, 80, 0.25)
+            ) left center / calc(50% - 122px) 1px no-repeat,
+            linear-gradient(
+                    rgba(44, 62, 80, 0.25),
+                    rgba(44, 62, 80, 0.25)
+            ) right center / calc(50% - 122px) 1px no-repeat;
+}
+
+#tutor-registration-wrap .nsl-container-buttons {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+#tutor-registration-wrap .nsl-container-buttons > a {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+/* Только ширина: исходную высоту кнопки задаёт Nextend */
+#tutor-registration-wrap .nsl-container-buttons .nsl-button {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+/* Обычная, не жирная надпись «Продолжить с Google» */
+#tutor-registration-wrap .nsl-button .nsl-button-label-container,
+#tutor-registration-wrap .nsl-button .nsl-button-label {
+    font-weight: 400 !important;
+}
+
+/* Ссылка «Авторизоваться» */
+#tutor-registration-wrap .mn-registration-account-link {
+    margin: 12px 0 0 !important;
+    text-align: center;
+}
