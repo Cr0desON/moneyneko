@@ -502,7 +502,7 @@ div[style*="max-width: 400px"] input[type="submit"]:hover {
 }
 
 /* Ссылки внутри форм (Забыли пароль, назад ко входу и т.д.) */
-.wp-login-form a,
+.wp-login-form > p a,
 #tutor-registration-wrap a,
 .password-recovery-form a,
 div[style*="max-width: 400px"] a {
@@ -514,12 +514,40 @@ div[style*="max-width: 400px"] a {
     border-bottom: 2px solid transparent;
     transition: all 0.2s ease;
 }
-.wp-login-form a:hover,
+.wp-login-form > p a:hover,
 #tutor-registration-wrap a:hover,
 .password-recovery-form a:hover,
 div[style*="max-width: 400px"] a:hover {
     color: #2980b9 !important;
     border-bottom: 2px solid #2980b9;
+}
+
+/* Google-вход на кастомной странице авторизации */
+.wp-login-form .custom-login-google {
+    margin-top: 24px;
+}
+
+.wp-login-form .custom-login-google__separator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    color: #2c3e50;
+    font-family: 'Balsamiq Sans', cursive, sans-serif;
+    text-align: center;
+}
+
+.wp-login-form .custom-login-google__separator::before,
+.wp-login-form .custom-login-google__separator::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(44, 62, 80, 0.25);
+}
+
+.wp-login-form .custom-login-google .nsl-container {
+    margin: 0 auto;
+    max-width: 100%;
 }
 
 /* Кастомные уведомления об ошибках и успехе */
