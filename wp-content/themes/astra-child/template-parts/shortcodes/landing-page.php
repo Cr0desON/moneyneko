@@ -49,4 +49,5 @@
         </div>
         <div class="quote-author">Кот MoneyNeko</div>
     </div>
+    <a href="/privacy-policy/" class="privacy-policy">Политика конфиденциальности</a>
 </div>
