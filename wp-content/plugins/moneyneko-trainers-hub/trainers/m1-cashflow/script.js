@@ -60,12 +60,33 @@
             event: { id: 'K36', name: 'Ремонт обуви', amount: 700, emoji: '👟', type: 'expense', title: 'Подошва отклеилась', text: 'Перед практикой обувь нужно привести в порядок. Временной замены в этом сценарии нет.', consequence: 'На практику не получится прийти подготовленным', task: 'Практика' }
         }
     ];
+    const WEEKDAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+    const TRANSACTION_META = {
+        K01: { category: 'transport', statementLabel: 'Проезд', time: '08:15', mysteryPriority: 35, detectiveHint: 'В начале учебного дня ты добирался до занятий на транспорте.' },
+        K02: { category: 'food', statementLabel: 'Столовая', time: '12:45', mysteryPriority: 55, detectiveHint: 'В понедельник в обед ты оплатил еду в столовой.' },
+        K03: { category: 'joy', statementLabel: 'Оплата картой', time: '19:40', mysteryPriority: 90, detectiveHint: 'В пятницу вечером ты пошёл смотреть фильм.' , nextWeekSuggestion: 'В следующий раз выбрать прогулку вместо кино', flexible: true },
+        K05: { category: 'necessary', statementLabel: 'Платёж за услуги', time: '09:10', mysteryPriority: 100, detectiveHint: 'Эта услуга нужна, чтобы оставаться на связи и отправлять учебные работы.' },
+        K10: { category: 'food', statementLabel: 'Оплата картой', time: '14:30', mysteryPriority: 95, detectiveHint: 'В среду после обеда ты купил горячий напиток.', nextWeekSuggestion: 'Кофе дома', flexible: true },
+        K29: { category: 'joy', statementLabel: 'Магазин приложений', time: '20:10', mysteryPriority: 80, detectiveHint: 'Покупка была в цифровом магазине и не относилась к обязательным платежам.', nextWeekSuggestion: 'Отложить покупку игры', flexible: true },
+        K19: { category: 'food', statementLabel: 'Продуктовый магазин', time: '18:05', mysteryPriority: 75, detectiveHint: 'В начале недели ты купил продукты для домашних приёмов пищи.' },
+        K20: { category: 'necessary', statementLabel: 'Платёж за услуги', time: '09:20', mysteryPriority: 85, detectiveHint: 'Без этой услуги телефон не сможет подключаться к мобильной сети.' },
+        K27: { category: 'food', statementLabel: 'Кафе', time: '19:30', mysteryPriority: 90, detectiveHint: 'В пятницу вечером готовый ужин приехал к тебе домой.', nextWeekSuggestion: 'Приготовить ужин дома', flexible: true },
+        K28: { category: 'joy', statementLabel: 'Касса концертного зала', time: '18:00', mysteryPriority: 85, detectiveHint: 'Эта покупка связана с музыкальным выступлением.', nextWeekSuggestion: 'Выбрать бесплатное мероприятие', flexible: true },
+        K09: { category: 'joy', statementLabel: 'Магазин одежды', time: '12:10', mysteryPriority: 70, detectiveHint: 'Покупка была в магазине одежды и не относилась к оплате обязательных счетов.', nextWeekSuggestion: 'Отложить покупку одежды', flexible: true },
+        K37: { category: 'necessary', statementLabel: 'Копицентр', time: '15:10', mysteryPriority: 80, detectiveHint: 'Эта услуга понадобилась для сдачи учебного проекта.' },
+        K33: { category: 'joy', statementLabel: 'Спортивный центр', time: '18:20', mysteryPriority: 85, detectiveHint: 'В эту неделю ты оплатил занятие спортом.', nextWeekSuggestion: 'Позаниматься на площадке', flexible: true },
+        K30: { category: 'joy', statementLabel: 'Книжный магазин', time: '16:30', mysteryPriority: 70, detectiveHint: 'Ты купил печатную книгу для чтения.', nextWeekSuggestion: 'Взять книгу в библиотеке', flexible: true },
+        K35: { category: 'necessary', statementLabel: 'Магазин электроники', time: '16:20', mysteryPriority: 75, detectiveHint: 'В субботу ты купил вещь, которая помогла зарядить телефон.' },
+        K36: { category: 'necessary', statementLabel: 'Ремонт обуви', time: '10:15', mysteryPriority: 80, detectiveHint: 'Эта услуга помогла подготовиться к практике.' }
+    };
     const PHASES = {
         catch: ['Собираем карточки', 1], sort: ['Распределяем доходы и расходы', 2],
         plan: ['Планируем неделю', 3], purchase: ['Проживаем неделю', 4],
         event: ['Решаем ситуацию недели', 5], summary: ['Подводим итоги', 6]
     };
     const STORAGE_KEY = 'mn-m1-budget-v2:' + window.location.pathname;
+    const BRIDGE_CONTEXT = window.mnM1Data || {};
+    const BRIDGE_KEY = 'mn-m1-completed-v1:' + (Number(BRIDGE_CONTEXT.userId) || 0) + ':' + (Number(BRIDGE_CONTEXT.courseId) || 0);
     const $ = id => document.getElementById(id);
     const root = $('mn-trainer-m1');
     if (!root) return;
@@ -91,7 +112,7 @@
         const fresh = {
             version: 2, scenarioId: current.id, phase: 'intro', caught: [], sorted: {}, catLane: 0,
             cardOrder: cards.map(card => card.id).sort(() => Math.random() - 0.5), queue: [], goal: current.defaultGoal,
-            selectedOptional: current.optional.filter(card => card.decision || card.id === current.optional[1].id).map(card => card.id),
+            attemptId: createAttemptId(), selectedOptional: current.optional.filter(card => card.decision || card.id === current.optional[1].id).map(card => card.id),
             money: 0, goalLeft: current.defaultGoal, operations: [], decision: null, eventDecision: null, weekStarted: false
         };
         fresh.queue = [...fresh.cardOrder];
@@ -103,12 +124,74 @@
             if (!saved || saved.version !== 2 || !SCENARIOS.some(item => item.id === saved.scenarioId)) return null;
             if (!Array.isArray(saved.cardOrder)) saved.cardOrder = allCardsForScenario(saved.scenarioId).map(card => card.id);
             if (!Array.isArray(saved.queue)) saved.queue = [...saved.cardOrder];
+            if (!saved.attemptId) saved.attemptId = createAttemptId();
             return saved;
         } catch (error) { return null; }
     }
     function allCardsForScenario(scenarioId) { const current = SCENARIOS.find(item => item.id === scenarioId) || SCENARIOS[0]; return [...current.income, ...current.required, ...current.optional, current.event]; }
+    function createAttemptId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+        return 'm1-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    }
     function persist() {
         try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (error) { console.warn('[MoneyNeko M1]', error); }
+    }
+    function clearSharedAttempt() {
+        if (!Number(BRIDGE_CONTEXT.userId)) return;
+        try { window.localStorage.removeItem(BRIDGE_KEY); } catch (error) { console.warn('[MoneyNeko M1 bridge]', error); }
+    }
+    function publishCompletedAttempt(isSuccessful) {
+        if (!isSuccessful || !Number(BRIDGE_CONTEXT.userId)) return false;
+        const transactions = state.operations.map(operation => {
+            const card = findCard(operation.cardId);
+            if (!card || !['income', 'expense'].includes(operation.type)) return null;
+            const meta = TRANSACTION_META[operation.cardId] || {};
+            const day = Math.max(1, Math.min(7, Number(operation.day) || 1));
+            return {
+                id: String(operation.id),
+                cardId: String(operation.cardId),
+                type: operation.type,
+                name: card.name,
+                emoji: card.emoji,
+                amount: Math.max(0, Number(operation.amount) || 0),
+                day,
+                weekday: WEEKDAYS[day - 1],
+                time: meta.time || '12:00',
+                statementLabel: meta.statementLabel || card.name,
+                category: meta.category || (operation.type === 'income' ? 'income' : 'necessary'),
+                detectiveHint: meta.detectiveHint || 'Вспомни, какое решение недели связано с этой покупкой.',
+                mysteryPriority: Number(meta.mysteryPriority) || 0,
+                nextWeekSuggestion: meta.nextWeekSuggestion || '',
+                flexible: Boolean(meta.flexible),
+                source: String(operation.source || '')
+            };
+        }).filter(Boolean);
+        const income = transactions.filter(item => item.type === 'income').reduce((total, item) => total + item.amount, 0);
+        const expenses = transactions.filter(item => item.type === 'expense').reduce((total, item) => total + item.amount, 0);
+        const snapshot = {
+            version: 1,
+            attemptId: String(state.attemptId || createAttemptId()),
+            sourceContentId: Number(BRIDGE_CONTEXT.contentId) || 0,
+            scenarioId: String(state.scenarioId),
+            scenarioName: scenario().name,
+            completed: true,
+            successful: true,
+            completedAt: new Date().toISOString(),
+            goal: Math.max(0, Number(state.goal) || 0),
+            goalRemaining: Math.max(0, Number(state.goalLeft) || 0),
+            totalIncome: income,
+            totalExpenses: expenses,
+            endingBalance: Number(state.money) || 0,
+            freeBalance: Math.max(0, (Number(state.money) || 0) - (Number(state.goalLeft) || 0)),
+            transactions
+        };
+        try {
+            window.localStorage.setItem(BRIDGE_KEY, JSON.stringify(snapshot));
+            return true;
+        } catch (error) {
+            console.warn('[MoneyNeko M1 bridge]', error);
+            return false;
+        }
     }
     function hasResumableAttempt(candidate = state) {
         if (!candidate || !['catch', 'sort', 'plan', 'purchase', 'event'].includes(candidate.phase)) return false;
@@ -177,7 +260,14 @@
     function operationExists(id) { return state.operations.some(operation => operation.id === id); }
     function addOperation(operation) {
         if (operationExists(operation.id)) return false;
-        state.operations.push(operation);
+        const meta = TRANSACTION_META[operation.cardId] || {};
+        const day = Math.max(1, Math.min(7, Number(operation.day) || 1));
+        state.operations.push(Object.assign({}, operation, {
+            day,
+            time: meta.time || '12:00',
+            statementLabel: meta.statementLabel || findCard(operation.cardId).name,
+            category: meta.category || (operation.type === 'income' ? 'income' : 'necessary')
+        }));
         if (operation.type === 'income') state.money += operation.amount;
         if (operation.type === 'expense') state.money -= operation.amount;
         return true;
@@ -190,6 +280,7 @@
     }
     function startNewGame() {
         const scenarioId = state.scenarioId;
+        clearSharedAttempt();
         state = freshState(scenarioId);
         resumePhase = 'intro';
         selectedSortCard = null;
@@ -398,9 +489,11 @@
         const canAdvance = taskCompleted && success;
         $('mn-m1-finish-btn').hidden = !canAdvance;
         setCourseNextVisibility(canAdvance);
+        if (canAdvance) publishCompletedAttempt(true);
     }
     function replaySame() {
         const previousOrder = [...state.cardOrder];
+        clearSharedAttempt();
         state = freshState(state.scenarioId);
         state.cardOrder = previousOrder;
         state.queue = [...previousOrder];
@@ -412,6 +505,7 @@
     }
     function newWeek() {
         const options = SCENARIOS.filter(item => item.id !== state.scenarioId);
+        clearSharedAttempt();
         state = freshState(options[Math.floor(Math.random() * options.length)].id);
         persist(); startRound();
     }
