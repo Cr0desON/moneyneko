@@ -132,15 +132,88 @@
             9000, [900, 100, 200], [5000, 800, 1200], 'Н02 Н06 Н08 Н12 К03 К10 Д06 Д11')
     };
 
-    function start(scenario) {
+    // Сюжет задаёт обязательные покупки. Остальные места заполняем из банка.
+    const required = {
+        cat: ['Н01', 'Н03', 'Н04'],
+        project: ['Н01', 'Н05', 'Н07', 'Н10'],
+        clothes: ['Н08', 'Н12']
+    };
+    const groups = {
+        shoes: ['Н08', 'Д04'], lunch: ['Н09', 'К12'],
+        taxi: ['Н11', 'К03'], coat: ['Н12', 'К05']
+    };
+    const needs = { К07: 'Н10', К08: 'Н05', К09: 'Н07', К11: 'Н09' };
+    const category = id => 'НКД'.indexOf(id[0]);
+    const sum = numbers => numbers.reduce((a, b) => a + b, 0);
+    const total = ids => sum(ids.map(id => receipts[id].amount));
+    const saving = id => receipts[id].amount - receipts[id].change.price;
+
+    function compatible(scenario, ids) {
+        const has = id => ids.includes(id);
+        if (!required[scenario].every(has)) return false;
+        if (has('Н04') && scenario !== 'cat') return false;
+        if (has('Н03') && has('К03')) return false;
+        if (has('Н05') && scenario !== 'project') return false;
+        if (has('Н10') && scenario !== 'project') return false;
+        if (Object.values(groups).some(group => group.filter(has).length > 1)) return false;
+        return ids.every(id => !needs[id] || has(needs[id]));
+    }
+
+    function validWeek(scenario, ids) {
+        if (!Array.isArray(ids) || ids.length !== 8 || new Set(ids).size !== 8 ||
+            !ids.every(id => typeof id === 'string' && Object.hasOwn(receipts, id))) return false;
+        if (![4, 2, 2].every((n, i) => ids.filter(id => category(id) === i).length === n)) return false;
+        if (!compatible(scenario, ids)) return false;
         const week = weeks[scenario];
-        const positions = week.ids.slice();
-        for (let i = positions.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [positions[i], positions[j]] = [positions[j], positions[i]];
+        const actual = sum(week.logged) + total(ids);
+        if (actual > week.opening + week.income) return false;
+
+        // У четырёх необязательных покупок всего 16 комбинаций замен, включая пустую.
+        const savings = [0];
+        for (const id of ids) {
+            if (category(id) === 0) continue;
+            const item = receipts[id];
+            if (!item.change || item.change.price < 0 || item.change.price > item.amount) return false;
+            savings.push(...savings.map(amount => amount + saving(id)));
         }
+        const excess = actual - sum(week.plan);
+        return excess <= 0 || savings.filter(amount => amount >= excess).length >= 2;
+    }
+
+    function shuffle(values) {
+        const list = values.slice();
+        for (let i = list.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [list[i], list[j]] = [list[j], list[i]];
+        }
+        return list;
+    }
+
+    function generate(scenario, previous) {
+        const base = weeks[scenario];
+        const different = ids => ids.some(id => !previous.includes(id));
+        const pool = Object.keys(receipts);
+        for (let attempt = 0; attempt < 100; attempt++) {
+            const ids = required[scenario].slice();
+            for (const [i, count] of [4 - ids.length, 2, 2].entries()) {
+                const available = pool.filter(id => category(id) === i && !ids.includes(id) &&
+                    compatible(scenario, [...ids, id]));
+                ids.push(...shuffle(available).slice(0, count));
+            }
+            if (different(ids) && validWeek(scenario, ids)) return ids;
+        }
+        // Сюжеты различаются обязательными чеками, поэтому у другого сюжета всегда есть запасной набор.
+        if (different(base.ids) && validWeek(scenario, base.ids)) return base.ids;
+        throw new Error('Нет подходящего набора чеков');
+    }
+
+    function start(scenario, previous = []) {
+        const ids = previous.length ? generate(scenario, previous) : weeks[scenario].ids;
+        if (!validWeek(scenario, ids)) throw new Error('Некорректный набор чеков');
+        const week = { ...weeks[scenario], ids };
+        const positions = shuffle(ids);
         return {
-            version, scenario, week, positions,
+            version, rulesVersion: 2, scenario, week, positions,
             purchases: week.ids.map(id => ({ id, amount: receipts[id].amount })),
             id: window.crypto?.randomUUID?.() || Date.now() + '-' + Math.random(),
             step: 1, found: [], selected: null, assisted: false, zone: 0,
@@ -154,7 +227,9 @@
             load() {
                 const state = JSON.parse(localStorage.getItem(key));
                 if (!state || state.version !== version || !Object.hasOwn(weeks, state.scenario)) return null;
-                const week = weeks[state.scenario];
+                const ids = state.week?.ids;
+                if (!validWeek(state.scenario, ids)) return null;
+                const week = { ...weeks[state.scenario], ids };
                 const valid = ids => Array.isArray(ids) && new Set(ids).size === ids.length &&
                     ids.every(id => week.ids.includes(id));
                 if (!valid(state.positions) || state.positions.length !== week.ids.length ||
@@ -176,5 +251,5 @@
         };
     }
 
-    window.MNReceipts = { categories, receipts, weeks, start, storage };
+    window.MNReceipts = { categories, receipts, weeks, category, sum, total, saving, start, storage };
 })();

@@ -5,13 +5,11 @@
     if (!root) return;
     document.body.classList.add('mn3-hide-sidebar');
 
-    const { categories, receipts, weeks, start, storage } = window.MNReceipts;
+    const { categories, receipts, weeks, category, sum, total, saving, start, storage } = window.MNReceipts;
     const store = storage(window.mnTrainerm3Data);
     const screen = root.querySelector('#mn3-screen');
     const picture = root.querySelector('template').innerHTML;
     const steps = ['Ситуация', 'Поиск чеков', 'Категории', 'Разбор трат', 'Новый план', 'Итоги'];
-    const sum = numbers => numbers.reduce((a, b) => a + b, 0);
-    const total = ids => sum(ids.map(id => receipts[id].amount));
     const currency = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
     const money = amount => currency.format(amount / 100).replace(/(\d)(?=\d{3}(?:,|$))/g, '$1\u00a0') + '\u00a0₽';
     const row = (label, value) => `<div class="mn3-row"><span>${label}</span><b>${value}</b></div>`;
@@ -25,6 +23,7 @@
     let state = null;
     try { state = store.load(); } catch { warn(); }
     let scenario = state?.scenario || 'cat';
+    let previousIds = [];
     let hint = null;
 
     function header(title, description) {
@@ -140,7 +139,6 @@
         if (state.found.length === state.positions.length) state.assisted = false;
     }
 
-    const category = id => 'НКД'.indexOf(id[0]);
     const correct = id => state.answers[id] === category(id);
     const firstTry = () => state.found.filter(id => state.first[id] === category(id)).length;
 
@@ -193,7 +191,6 @@
     });
 
     const difference = value => (value > 0 ? '+' : '') + money(value);
-    const saving = id => receipts[id].amount - receipts[id].change.price;
 
     // Прошлые платежи не зависят от того, какие альтернативы выбраны в прогнозе.
     function finances() {
@@ -220,6 +217,11 @@
         const deltas = facts.map((fact, i) => fact - week.plan[i]);
         const largest = Math.max(...deltas);
         const label = categories[deltas.indexOf(largest)][0];
+        const explanation = largest <= 0 ? 'План соблюдён по всем категориям.' :
+            `Больше всего план превышен в категории «${label}» — на ${money(largest)}. ` +
+            (actual <= limit ? 'По другим категориям удалось сэкономить, поэтому общий лимит соблюдён.' :
+                largest === deltas[0] ? 'Базовые расходы стоит планировать точнее. Не обязательно отказываться от всего отдыха.' :
+                'Сравни доступные замены и реши, какие покупки хочется оставить.');
         const line = (name, plan, fact) => `<tr><th scope="row">${name}</th>
             <td>${money(plan)}</td><td>${money(fact)}</td>
             <td class="${fact > plan ? 'over' : ''}">${difference(fact - plan)}</td></tr>`;
@@ -233,9 +235,7 @@
                 <tbody>${categories.map(([name], i) => line(name, week.plan[i], facts[i])).join('')}</tbody>
                 <tfoot>${line('Всего', limit, actual)}</tfoot></table>
             <p class="mn3-note ${actual > limit ? 'attention' : 'positive'}">
-                <b>${compare(actual, limit)}.</b> Больше всего план превышен в категории «${label}» — на ${money(largest)}.
-                ${actual <= limit ? 'По другим категориям потрачено меньше, так что общий лимит соблюдён.' :
-                    'Базовые расходы стоит планировать точнее. Не обязательно отказываться от всего отдыха.'}</p>
+                <b>${compare(actual, limit)}.</b> ${explanation}</p>
             <div class="mn3-pair"><div><h3>Сколько денег осталось?</h3>
                 <p>В начале недели было ${money(week.opening)}. Поступлений за неделю не было.</p>
                 ${row('По неполному учёту', money(before))}${row('Фактически осталось', money(balance))}
@@ -332,6 +332,7 @@
         another() {
             const other = Object.keys(weeks).filter(id => id !== scenario);
             scenario = other[Math.floor(Math.random() * other.length)];
+            previousIds = state.week.ids;
             state = null;
         },
         review() { if (state.found.every(correct)) state.step = 3; },
@@ -355,7 +356,7 @@
         next() {
             if (correct(state.selected)) state.selected = state.found[state.found.indexOf(state.selected) + 1];
         },
-        start() { state = start(scenario); },
+        start() { state = start(scenario, previousIds); },
         zone(value) { state.zone = Number(value); hint = null; },
         view(id) { find(id); },
         find(id) { find(id); },
