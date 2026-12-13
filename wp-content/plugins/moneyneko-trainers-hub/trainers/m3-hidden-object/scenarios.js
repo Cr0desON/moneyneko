@@ -125,7 +125,7 @@
                     (state.selected !== null && !state.found.includes(state.selected)) ||
                     (state.step === 2 && !state.selected) ||
                     (state.step > 2 && !week.ids.every(id => state.answers[id] === 'НКД'.indexOf(id[0]))) ||
-                    ![0, 1, 2].includes(state.zone)) return null;
+                    ![0, 1, 2, 3].includes(state.zone)) return null;
                 return { ...state, week };
             },
             save(state) {

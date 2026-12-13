@@ -130,7 +130,7 @@ body.mn3-hide-sidebar .tutor-course-topic-single-body {
 #mn-trainer-m3 .mn3-receipt p { color: var(--ink); }
 #mn-trainer-m3 .mn3-receipt footer { border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); padding-bottom: 0; }
 #mn-trainer-m3 .mn3-receipt footer span { text-align: right; }
-#mn-trainer-m3 .mn3-tabs button { padding: 7px; border-radius: 10px; font-size: 14px; flex: auto; }
+#mn-trainer-m3 .mn3-tabs button { padding: 7px 4px; border-radius: 10px; font-size: 14px; flex: auto; }
 #mn-trainer-m3 .mn3-tabs [aria-pressed="true"] { color: #4235ba; border-color: var(--accent); background: var(--soft); }
 
 
@@ -146,15 +146,18 @@ body.mn3-hide-sidebar .tutor-course-topic-single-body {
 #mn-trainer-m3 .mn3-scene { position: absolute; width: 100%; inset: 0 auto auto 0; aspect-ratio: 1197/880; }
 #mn-trainer-m3 .mn3-scene img { width: 100%; height: 100%; display: block; }
 #mn-trainer-m3 button.mn3-spot {
+    --spot-size: 44px;
     position: absolute;
     transform: translate(-50%, -50%);
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    min-width: var(--spot-size);
+    min-height: var(--spot-size);
+    height: 8%;
     padding: 0;
     background: transparent;
     border: 0;
+    border-radius: 50%;
     box-shadow: none;
     cursor: pointer;
     opacity: 1;
@@ -162,28 +165,27 @@ body.mn3-hide-sidebar .tutor-course-topic-single-body {
 #mn-trainer-m3 .mn3-spot span {
     display: grid;
     place-items: center;
-    width: 23px;
-    height: 31px;
-    transform: rotate(-12deg);
-    background: #fffcf0;
-    color: #15583d;
-    border: 1px solid #6b5b4b;
-    border-radius: 3px;
-    box-shadow: 1px 3px 4px #25180755;
-    font: bold 18px/1 sans-serif;
+    width: 24px;
+    height: 24px;
+    background: #197655;
+    color: white;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px #14261d55;
+    font: bold 16px/1 sans-serif;
 }
-#mn-trainer-m3 .mn3-spot:nth-child(odd) span { transform: rotate(12deg); }
-#mn-trainer-m3 .mn3-spot span:empty::before {
-    content: "";
-    width: 13px;
-    height: 12px;
-    background: repeating-linear-gradient(#80735f 0 1px, transparent 1px 4px);
+@media (hover: hover) {
+    #mn-trainer-m3 .mn3-spot:enabled:hover {
+        background: #fff5ba33;
+        box-shadow: inset 0 0 0 2px #fff9db, 0 0 0 2px #4e3aa888;
+    }
 }
-#mn-trainer-m3 .mn3-spot span:not(:empty) { background: #d3fbed; }
-#mn-trainer-m3 .mn3-spot:is(:hover, :focus-visible, .hint) span {
-    box-shadow: 0 0 0 3px white, 0 0 0 6px #5240dd;
+#mn-trainer-m3 button.mn3-spot:is(:focus-visible, .hint) {
+    background: #ffe66c33;
+    outline: 3px solid #ffe66c;
+    outline-offset: 0;
+    box-shadow: 0 0 0 5px #50379e, 0 0 14px 6px #ffdb6399;
 }
-#mn-trainer-m3 .mn3-spot.hint { border-radius: 50%; background: #ffe66c99; box-shadow: 0 0 0 12px #ffe66c88; }
 @container receipts (max-width: 559px) {
     #mn-trainer-m3 .mn3-room { aspect-ratio: var(--ratio); }
     #mn-trainer-m3 .mn3-scene { width: var(--w); left: var(--x); top: var(--y); }

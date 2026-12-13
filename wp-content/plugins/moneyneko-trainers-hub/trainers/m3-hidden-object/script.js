@@ -62,16 +62,25 @@
             </div></div>`;
     }
 
-    // Координаты в процентах исходной иллюстрации и границы увеличенных областей.
+    // Границы областей в процентах, центры чеков в пикселях исходного рисунка.
     const areas = [
-        ['Стол', 0, 18, 55, 62],
-        ['Одежда и пол', 32, 45, 54, 55],
-        ['Шкаф', 54, 6, 46, 70]
+        ['Стол', 0, 9, 44, 50],
+        ['У кресла', 29, 46, 41, 54],
+        ['Шкаф', 60, 0, 40, 54],
+        ['Корзина', 0, 60, 36, 40]
     ];
+    const sceneY = px => px * 100 / 880 + '%';
+    // У корзины три цели расположены почти вертикально. Разводим их при уменьшении картинки.
+    const paperY = sceneY(693);
     const places = [
-        ['Стол', 22, 42, 0], ['Ящик', 46, 43, 0], ['Корзина', 13, 69, 0],
-        ['Карман джинсов', 51, 66, 1], ['Пол у кресла', 64, 64, 1], ['Книга', 76, 81, 1],
-        ['Куртка в шкафу', 79, 21, 2], ['Сумка', 95.7, 60, 2]
+        ['Стол у ноутбука', 263, sceneY(376), 0, 116],
+        ['Смятая бумага возле корзины', 169, paperY, 3, 54],
+        ['Корзина', 164, `min(${sceneY(618)}, ${paperY} - var(--spot-size))`, 3, 84],
+        ['Карман джинсов на кресле', 619, sceneY(579), 1, 62],
+        ['Пол рядом с котом', 761, sceneY(572), 1, 72],
+        ['Книга возле корзины', 130, `max(${sceneY(765)}, ${paperY} + var(--spot-size))`, 3, 104],
+        ['Куртка в шкафу', 951, sceneY(199), 2, 65],
+        ['Карман джинсов на полу', 488, sceneY(717), 1, 66]
     ];
 
     function room() {
@@ -80,12 +89,12 @@
         const tabs = areas.map(([name], i) => `<button type="button" data-action="zone" data-value="${i}"
             aria-pressed="${zone === i}">${name}</button>`).join('');
         const targets = state.positions.map((id, i) => {
-            const [label, left, top, area] = places[i];
+            const [label, left, top, area, width] = places[i];
             const found = state.found.includes(id);
             return `<button type="button" class="mn3-spot ${area === zone ? 'in-zone' : ''} ${id === hint ? 'hint' : ''}"
-                style="left:${left}%;top:${top}%" data-value="${id}" data-action="find"
+                style="left:${left * 100 / 1197}%;top:${top};width:${width * 100 / 1197}%" data-value="${id}" data-action="find"
                 aria-label="${label}. ${found ? 'Найдено: ' + receipts[id].name : 'Посмотреть чек'}"
-                ${state.assisted && !found ? 'disabled' : ''}><span>${found ? '✓' : ''}</span></button>`;
+                ${state.assisted && !found ? 'disabled' : ''}>${found ? '<span aria-hidden="true">✓</span>' : ''}</button>`;
         }).join('');
         return `<div class="mn3-tabs">${tabs}</div>
             <div class="mn3-room" style="--ratio:${1197*w}/${880*h}">
@@ -114,7 +123,7 @@
             <div class="mn3-search">
                 <div>${room()}</div>
                 <div aria-live="polite">${selected ? card(selected, 'Найденный чек') :
-                    '<p class="mn3-note">Здесь появятся сумма и обстоятельства покупки. Начни с чека на столе.</p>'}</div>
+                    '<p class="mn3-note">Нажми на бумажный чек, чтобы узнать сумму и обстоятельства покупки.</p>'}</div>
             </div>
             <div class="mn3-actions">${all ? button('sort', 'Разобрать покупки') : help}</div>
             <p class="mn3-note" role="status">${all ? 'Все чеки найдены. Теперь разберём, зачем Ваня совершил покупки.' :
