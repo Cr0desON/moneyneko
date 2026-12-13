@@ -71,7 +71,7 @@
     const places = [
         ['Стол', 22, 42, 0], ['Ящик', 46, 43, 0], ['Корзина', 13, 69, 0],
         ['Карман джинсов', 51, 66, 1], ['Пол у кресла', 64, 64, 1], ['Книга', 76, 81, 1],
-        ['Куртка в шкафу', 79, 21, 2], ['Сумка', 93, 60, 2]
+        ['Куртка в шкафу', 79, 21, 2], ['Сумка', 95.7, 60, 2]
     ];
 
     function room() {
@@ -384,8 +384,16 @@
         } else {
             const target = screen.querySelector(`[data-action="${action}"][data-value="${value}"]`) ||
                 screen.querySelector('.mn3-primary');
+            if (action === 'hint') {
+                screen.querySelector('.hint')?.focus();
+                return;
+            }
             if (target?.disabled) screen.querySelector('.mn3-primary')?.focus();
             else target?.focus({ preventScroll: true });
+            if (action === 'choose' || action === 'assist' || action === 'view') {
+                const feedback = action === 'choose' ? '.mn3-note' : '.mn3-receipt';
+                screen.querySelector(feedback)?.scrollIntoView({ block: 'nearest' });
+            }
         }
     }
 
