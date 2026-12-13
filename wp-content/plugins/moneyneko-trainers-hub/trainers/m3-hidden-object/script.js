@@ -8,7 +8,7 @@
     const { categories, receipts, mixed, accepts, weeks, sum, total, saving, start, storage } = window.MNReceipts;
     const store = storage(window.mnTrainerm3Data);
     const screen = root.querySelector('#mn3-screen');
-    const picture = root.querySelector('template').innerHTML;
+    const pictures = root.querySelectorAll('template[data-room]');
     const steps = ['Ситуация', 'Поиск чеков', 'Категории', 'Разбор трат', 'Новый план', 'Итоги'];
     const currency = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
     const money = amount => currency.format(amount / 100).replace(/(\d)(?=\d{3}(?:,|$))/g, '$1\u00a0') + '\u00a0₽';
@@ -55,50 +55,100 @@
                 ${button('start', 'Начать поиск')}
                 <small>Спешить не нужно. Подсказки не снижают результат.</small>
             </div>
-            <div class="mn3-preview">${picture}
+            <div class="mn3-preview">${picture()}
                 <p class="mn3-note">Все покупки уже оплачены. Поиск поможет их учесть.</p>
-                <small>В новом прохождении изменятся чеки и их места.</small>
+                <small>В следующем прохождении изменятся комната и набор чеков.</small>
             </div></div>`;
     }
 
-    // Границы областей в процентах, центры чеков в пикселях исходного рисунка.
-    const areas = [
-        ['Стол', 0, 9, 44, 50],
-        ['У кресла', 29, 46, 41, 54],
-        ['Шкаф', 60, 0, 40, 54],
-        ['Корзина', 0, 60, 36, 40]
+    // Области для телефона заданы в процентах. Для каждой цели указаны
+    // подпись, центр в пикселях исходного рисунка, номер области и ширина.
+    const rooms = [
+        {
+            name: 'Комната', width: 1197, height: 880,
+            areas: [
+                ['Стол', 0, 9, 44, 50], ['У кресла', 29, 46, 41, 54],
+                ['Шкаф', 60, 0, 40, 54], ['Корзина', 0, 60, 36, 40]
+            ],
+            places: [
+                ['Стол у ноутбука', 263, 376, 0, 116],
+                ['Смятая бумага возле корзины', 169, 693, 3, 54],
+                ['Корзина', 164, 618, 3, 84, 'above'],
+                ['Карман джинсов на кресле', 619, 579, 1, 62],
+                ['Пол рядом с котом', 761, 572, 1, 72],
+                ['Книга возле корзины', 130, 765, 3, 104, 'below'],
+                ['Куртка в шкафу', 951, 199, 2, 65],
+                ['Карман джинсов на полу', 488, 717, 1, 66]
+            ]
+        },
+        {
+            name: 'Кухня', width: 1448, height: 1086,
+            areas: [
+                ['Мойка', 0, 8, 41, 46], ['Плита', 41, 0, 59, 54],
+                ['Стол', 0, 54, 45, 46], ['Пол', 45, 54, 55, 46]
+            ],
+            places: [
+                ['Подоконник у цветов', 195, 314, 0, 90],
+                ['Край мойки', 439, 459, 0, 88],
+                ['Столешница у чайника', 766, 366, 1, 92],
+                ['Магнит на холодильнике', 1360, 179, 1, 88],
+                ['Корзинка с выпечкой', 162, 794, 2, 98],
+                ['Стол возле кружки', 493, 805, 2, 118],
+                ['Пол у духовки', 917, 744, 3, 96],
+                ['Сиденье табурета', 1323, 806, 3, 108]
+            ]
+        },
+        {
+            name: 'Гостиная', width: 1448, height: 1086,
+            areas: [
+                ['Диван', 0, 19, 34, 48], ['Полки', 34, 0, 32, 54],
+                ['Стол', 3, 64, 56, 36], ['Гитара', 63, 20, 37, 80]
+            ],
+            places: [
+                ['Спинка дивана', 129, 368, 0, 86],
+                ['Левый подлокотник', 77, 602, 0, 102],
+                ['Карман куртки', 637, 452, 1, 72],
+                ['Книги на полке', 805, 165, 1, 58],
+                ['Журнальный столик', 699, 862, 2, 126],
+                ['Ковёр возле стола', 216, 991, 2, 106],
+                ['Тумба у проигрывателя', 1223, 432, 3, 100],
+                ['Карман спортивной сумки', 1329, 858, 3, 60]
+            ]
+        }
     ];
-    const sceneY = px => px * 100 / 880 + '%';
-    // У корзины три цели расположены почти вертикально. Разводим их при уменьшении картинки.
-    const paperY = sceneY(693);
-    const places = [
-        ['Стол у ноутбука', 263, sceneY(376), 0, 116],
-        ['Смятая бумага возле корзины', 169, paperY, 3, 54],
-        ['Корзина', 164, `min(${sceneY(618)}, ${paperY} - var(--spot-size))`, 3, 84],
-        ['Карман джинсов на кресле', 619, sceneY(579), 1, 62],
-        ['Пол рядом с котом', 761, sceneY(572), 1, 72],
-        ['Книга возле корзины', 130, `max(${sceneY(765)}, ${paperY} + var(--spot-size))`, 3, 104],
-        ['Куртка в шкафу', 951, sceneY(199), 2, 65],
-        ['Карман джинсов на полу', 488, sceneY(717), 1, 66]
-    ];
+    // Старые попытки открываются с исходной иллюстрацией.
+    let roomIndex = Number.isInteger(state?.roomIndex) && rooms[state.roomIndex] ? state.roomIndex : 0;
+    const picture = () => pictures[roomIndex].innerHTML;
+    const place = id => rooms[roomIndex].places[state.positions.indexOf(id)];
+
+    function targetTop(scene, y, offset) {
+        const top = y * 100 / scene.height + '%';
+        if (!offset) return top;
+        // На узких экранах оставляем место для смятого чека между корзиной и книгой.
+        const paperY = scene.places[1][2] * 100 / scene.height + '%';
+        return offset === 'above' ? `min(${top}, ${paperY} - var(--spot-size))` :
+            `max(${top}, ${paperY} + var(--spot-size))`;
+    }
 
     function room() {
+        const scene = rooms[roomIndex];
+        const { places, areas } = scene;
         const zone = areas[state.zone] ? state.zone : 0;
         const [, x, y, w, h] = areas[zone];
         const tabs = areas.map(([name], i) => `<button type="button" data-action="zone" data-value="${i}"
             aria-pressed="${zone === i}">${name}</button>`).join('');
         const targets = state.positions.map((id, i) => {
-            const [label, left, top, area, width] = places[i];
+            const [label, left, top, area, width, offset] = places[i];
             const found = state.found.includes(id);
             return `<button type="button" class="mn3-spot ${area === zone ? 'in-zone' : ''} ${id === hint ? 'hint' : ''}"
-                style="left:${left * 100 / 1197}%;top:${top};width:${width * 100 / 1197}%" data-value="${id}" data-action="find"
+                style="left:${left * 100 / scene.width}%;top:${targetTop(scene, top, offset)};width:${width * 100 / scene.width}%" data-value="${id}" data-action="find"
                 aria-label="${label}. ${found ? 'Найдено: ' + receipts[id].name : 'Посмотреть чек'}"
                 ${state.assisted && !found ? 'disabled' : ''}>${found ? '<span aria-hidden="true">✓</span>' : ''}</button>`;
         }).join('');
         return `<div class="mn3-tabs">${tabs}</div>
-            <div class="mn3-room" style="--ratio:${1197*w}/${880*h}">
+            <div class="mn3-room" style="--full-ratio:${scene.width}/${scene.height};--ratio:${scene.width*w}/${scene.height*h}">
                 <div class="mn3-scene" style="--w:${10000/w}%;--x:${-100*x/w}%;--y:${-100*y/h}%">
-                    ${picture}${targets}
+                    ${picture()}${targets}
                 </div>
             </div>`;
     }
@@ -117,7 +167,7 @@
         const chips = found.map(id => button('view', '✓ ' + receipts[id].name + ' · ' + money(receipts[id].amount), id, 'chip')).join('');
         const help = assisted ? button('assist', 'Показать следующий чек') + button('manual', 'Искать самому', '', 'link') :
             button('hint', 'Подсказка', '', 'secondary') + button('assist', 'Помочь найти остальные', '', 'link');
-        return header('Найди потерянные чеки', 'Нажимай на чеки в комнате. Каждая покупка попадёт в список только один раз.') +
+        return header('Найди потерянные чеки', rooms[roomIndex].name + '. Нажимай на чеки. Каждая покупка попадёт в список только один раз.') +
             `<div class="mn3-status"><b>Найдено <em>${found.length} из ${positions.length}</em></b><span>На сумму <b>${money(total(found))}</b></span></div>
             <div class="mn3-search">
                 <div>${room()}</div>
@@ -126,7 +176,7 @@
             </div>
             <div class="mn3-actions">${all ? button('sort', 'Разобрать покупки') : help}</div>
             <p class="mn3-note" role="status">${all ? 'Все чеки найдены. Теперь разберём, зачем Ваня совершил покупки.' :
-                hint ? 'Посмотри внимательнее. ' + places[positions.indexOf(hint)][0] + ' — там есть чек.' :
+                hint ? 'Посмотри внимательнее. ' + place(hint)[0] + ' — там есть чек.' :
                 'Пока найдены не все чеки, итоговая сумма расходов неизвестна.'}</p>
             <div class="mn3-chips">${chips}</div>`;
     }
@@ -134,7 +184,7 @@
     function find(id) {
         if (!state.found.includes(id)) state.found.push(id);
         state.selected = id;
-        state.zone = places[state.positions.indexOf(id)][3];
+        state.zone = place(id)[3];
         hint = null;
         if (state.found.length === state.positions.length) state.assisted = false;
     }
@@ -340,6 +390,7 @@
             const other = Object.keys(weeks).filter(id => id !== scenario);
             scenario = other[Math.floor(Math.random() * other.length)];
             previousIds = state.week.ids;
+            roomIndex = (roomIndex + 1) % rooms.length;
             state = null;
         },
         review() { if (state.found.every(correct)) state.step = 3; },
@@ -363,13 +414,16 @@
         next() {
             if (correct(state.selected)) state.selected = state.found[state.found.indexOf(state.selected) + 1];
         },
-        start() { state = start(scenario, previousIds); },
+        start() {
+            state = start(scenario, previousIds);
+            state.roomIndex = roomIndex;
+        },
         zone(value) { state.zone = Number(value); hint = null; },
         view(id) { find(id); },
         find(id) { find(id); },
         hint() {
             hint = state.positions.find(id => !state.found.includes(id));
-            state.zone = places[state.positions.indexOf(hint)][3];
+            state.zone = place(hint)[3];
         },
         assist() {
             state.assisted = true;

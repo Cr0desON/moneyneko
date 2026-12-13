@@ -138,12 +138,12 @@ body.mn3-hide-sidebar .tutor-course-topic-single-body {
 #mn-trainer-m3 .mn3-tabs { display: none; }
 #mn-trainer-m3 .mn3-room {
     position: relative;
-    aspect-ratio: 1197/880;
+    aspect-ratio: var(--full-ratio);
     overflow: hidden;
     border-radius: 16px;
     background: #e7e4df;
 }
-#mn-trainer-m3 .mn3-scene { position: absolute; width: 100%; inset: 0 auto auto 0; aspect-ratio: 1197/880; }
+#mn-trainer-m3 .mn3-scene { position: absolute; width: 100%; inset: 0 auto auto 0; aspect-ratio: var(--full-ratio); }
 #mn-trainer-m3 .mn3-scene img { width: 100%; height: 100%; display: block; }
 #mn-trainer-m3 button.mn3-spot {
     --spot-size: 44px;
