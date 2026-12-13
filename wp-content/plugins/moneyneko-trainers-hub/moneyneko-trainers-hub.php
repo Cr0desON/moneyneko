@@ -142,7 +142,9 @@ add_action( 'wp_enqueue_scripts', function () {
     $m3_style = 'trainers/m3-hidden-object/style.css';
     $m3_script = 'trainers/m3-hidden-object/script.js';
     wp_register_style( 'mn-m3-style', MN_HUB_URL . $m3_style, [], $asset_version( $m3_style ) );
-    wp_register_script( 'mn-m3-script', MN_HUB_URL . $m3_script, [], $asset_version( $m3_script ), true );
+    $m3_scenarios = 'trainers/m3-hidden-object/scenarios.js';
+    wp_register_script( 'mn-m3-scenarios', MN_HUB_URL . $m3_scenarios, [], $asset_version( $m3_scenarios ), true );
+    wp_register_script( 'mn-m3-script', MN_HUB_URL . $m3_script, [ 'mn-m3-scenarios' ], $asset_version( $m3_script ), true );
 } );
 
 // 4. ПОДКЛЮЧЕНИЕ ШАБЛОНА ДЛЯ СТРАНИЦ ТРЕНАЖЕРОВ
@@ -216,10 +218,7 @@ add_shortcode( 'mn_trainer_m3', function () {
     wp_enqueue_style( 'mn-m3-style' );
     wp_enqueue_script( 'mn-m3-script' );
 
-    // Передаем путь к картинке комнаты в JS
-    wp_localize_script( 'mn-m3-script', 'mnTrainerm3Data', [
-        'bgUrl' => MN_HUB_URL . 'trainers/m3-hidden-object/room-bg.jpg'
-    ] );
+    wp_localize_script( 'mn-m3-script', 'mnTrainerm3Data', mn_hub_get_trainer_client_context() );
 
     ob_start();
     include MN_HUB_PATH . 'trainers/m3-hidden-object/widget.php';
