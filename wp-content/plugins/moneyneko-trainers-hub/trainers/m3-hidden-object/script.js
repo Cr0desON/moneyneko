@@ -183,8 +183,104 @@
         if (event.dataTransfer.getData('text/plain') === state.selected) act('choose', choice.dataset.value);
     });
 
-    const screens = [intro, search, sort];
+    const difference = value => (value > 0 ? '+' : '') + money(value);
+    const saving = id => receipts[id].amount - receipts[id].change.price;
+
+    // Прошлые платежи не зависят от того, какие альтернативы выбраны в прогнозе.
+    function finances() {
+        const { week, found, changes } = state;
+        const logged = sum(week.logged);
+        const limit = sum(week.plan);
+        const actual = logged + total(found);
+        const before = week.opening + week.income - logged;
+        const balance = before - total(found);
+        const saved = sum(changes.map(saving));
+        const forecast = actual - saved;
+        return { logged, limit, actual, before, balance, saved, forecast, fits: forecast <= limit };
+    }
+
+    function compare(amount, limit) {
+        if (amount === limit) return 'Точно по плану';
+        return money(Math.abs(amount - limit)) + (amount > limit ? ' сверх плана' : ' ниже плана');
+    }
+
+    function review() {
+        const { week, found } = state;
+        const { logged, actual, limit, before, balance } = finances();
+        const facts = week.logged.map((base, i) => base + total(found.filter(id => category(id) === i)));
+        const deltas = facts.map((fact, i) => fact - week.plan[i]);
+        const largest = Math.max(...deltas);
+        const label = categories[deltas.indexOf(largest)][0];
+        const line = (name, plan, fact) => `<tr><th scope="row">${name}</th>
+            <td>${money(plan)}</td><td>${money(fact)}</td>
+            <td class="${fact > plan ? 'over' : ''}">${difference(fact - plan)}</td></tr>`;
+        const detail = (title, amount, rows) => `<details><summary>${title}<b>${amount}</b></summary>${rows}</details>`;
+        return header('Восстанови все расходы', 'Каждая покупка учтена один раз. Распределение по категориям помогает понять, куда ушли деньги.') +
+            `<div class="mn3-metrics">
+                ${detail('Было записано', money(logged), categories.map(([title], i) => row(title, money(week.logged[i]))).join(''))}
+                ${detail('Нашлось в чеках', '+' + money(total(found)), found.map(id => row(receipts[id].name, money(receipts[id].amount))).join(''))}
+                <div class="mn3-tint">Всего потрачено<b>${money(actual)}</b></div></div>
+            <table><thead><tr><th>Категория</th><th>План</th><th>Факт</th><th>Разница</th></tr></thead>
+                <tbody>${categories.map(([name], i) => line(name, week.plan[i], facts[i])).join('')}</tbody>
+                <tfoot>${line('Всего', limit, actual)}</tfoot></table>
+            <p class="mn3-note ${actual > limit ? 'attention' : 'positive'}">
+                <b>${compare(actual, limit)}.</b> Больше всего план превышен в категории «${label}» — на ${money(largest)}.
+                ${actual <= limit ? 'По другим категориям потрачено меньше, так что общий лимит соблюдён.' :
+                    'Базовые расходы стоит планировать точнее. Не обязательно отказываться от всего отдыха.'}</p>
+            <div class="mn3-pair"><div><h3>Сколько денег осталось?</h3>
+                <p>В начале недели было ${money(week.opening)}. Поступлений за неделю не было.</p>
+                ${row('По неполному учёту', money(before))}${row('Фактически осталось', money(balance))}
+            </div><div><h3>Что попробовать в следующий раз?</h3>
+                <p>Сохрани необходимые покупки и выбери, что готов изменить в похожей ситуации.</p>
+                <div class="mn3-actions">${button('plan', 'Составить новый план')}${button('sort', 'К категориям', '', 'link')}</div>
+            </div></div>`;
+    }
+
+    function kept() {
+        const items = state.week.ids.filter(id => !state.changes.includes(id)).map(id => receipts[id].name.toLowerCase());
+        return 'В плане остаются ' + items.join(', ') + '.';
+    }
+
+    function plan() {
+        const { actual, limit, balance, forecast, saved, fits } = finances();
+        const choices = state.week.ids.filter(id => receipts[id].change).map(id => {
+            const { amount, change } = receipts[id];
+            const selected = state.changes.includes(id);
+            return `<button type="button" class="mn3-option" data-action="toggle" data-value="${id}" aria-pressed="${selected}">
+                <span aria-hidden="true">${selected ? '✓' : ''}</span>
+                <span><b>${change.title}</b><small>${money(amount)} → ${money(change.price)} · ${change.condition}</small></span>
+                <b>−${money(saving(id))}</b></button>`;
+        }).join('');
+        return header('Похожая неделя в пределах ' + money(limit),
+            'Потребности Вани остаются прежними. Выбери изменения для будущих покупок. Нажми ещё раз, чтобы отменить выбор.') +
+            `<div class="mn3-pair"><div>${choices}
+                <p>${actual <= limit ? 'Неделя уже укладывается в лимит. Можно оставить все покупки и записывать их в день оплаты.' :
+                    'Базовые потребности учтены в любом варианте. Стоимость замен уже включена в расчёт.'}</p></div>
+            <div class="mn3-panel mn3-tint">
+                <div aria-live="polite">
+                    Расходы по новому плану<strong>${money(forecast)}</strong>
+                    ${row('Исходный расчёт', money(actual))}
+                    ${row('Выбранные изменения', (saved ? '−' : '') + money(saved))}
+                    ${row(fits ? 'Запас до лимита' : 'Сверх лимита', money(Math.abs(limit - forecast)))}
+                    <p class="mn3-note ${fits ? 'positive' : 'attention'}">${fits ? 'План укладывается в лимит.' :
+                        'До лимита нужно сократить ещё ' + money(forecast - limit) + '. Попробуй другую комбинацию.'}</p>
+                    <p>${kept()}</p>
+                </div>
+                ${button('save', 'Сохранить мой вывод')}
+                <small>Это прогноз. Остаток за прошлую неделю не изменится и составит ${money(balance)}.</small>
+                ${button('review', 'К разбору трат', '', 'link')}
+            </div></div>`;
+    }
+
+    const screens = [intro, search, sort, review, plan];
     const actions = {
+        review() { if (state.found.every(correct)) state.step = 3; },
+        plan() { state.step = 4; },
+        toggle(id) {
+            if (!receipts[id].change) return;
+            if (state.changes.includes(id)) state.changes = state.changes.filter(item => item !== id);
+            else state.changes.push(id);
+        },
         sort() {
             if (state.found.length !== state.positions.length) return;
             state.selected = state.found[0];
