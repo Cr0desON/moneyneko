@@ -266,14 +266,65 @@
                         'До лимита нужно сократить ещё ' + money(forecast - limit) + '. Попробуй другую комбинацию.'}</p>
                     <p>${kept()}</p>
                 </div>
+                <p><b>Мой вывод.</b> ${conclusion()}</p>
                 ${button('save', 'Сохранить мой вывод')}
+                ${fits ? '' : '<small>Разбор будет зачтён. План можно пересмотреть на экране итогов.</small>'}
                 <small>Это прогноз. Остаток за прошлую неделю не изменится и составит ${money(balance)}.</small>
                 ${button('review', 'К разбору трат', '', 'link')}
             </div></div>`;
     }
 
-    const screens = [intro, search, sort, review, plan];
+    function conclusion() {
+        if (!finances().fits) return 'Учту все покупки в день оплаты и пересмотрю план, пока расходы превышают лимит.';
+        if (!state.changes.length) return 'Буду записывать покупки в день оплаты, чтобы сразу видеть реальный остаток.';
+        return 'Сначала оставлю деньги на необходимое, а для остальных покупок сравню доступные варианты.';
+    }
+
+    function results() {
+        const { actual, limit, balance, forecast, saved, fits } = finances();
+        const { found, changes } = state;
+        const changesList = changes.map(id => row('✓ ' + receipts[id].change.title, '−' + money(saving(id)))).join('');
+        return header('Теперь расходы учтены', 'Ты восстановил расходы Вани за неделю и составил план для похожей ситуации.') +
+            `<div class="mn3-pair"><div class="mn3-panel">
+                <h3>Прошедшая неделя</h3>
+                ${row('Найдено чеков', found.length + ' из ' + state.positions.length)}
+                ${row('Всего потрачено', money(actual))}
+                ${row('Сравнение с планом', compare(actual, limit))}
+                ${row('Осталось денег', money(balance))}
+                <p>Категории с первой попытки — ${firstTry()} из ${found.length}.
+                Исправлено после объяснения — ${found.length - firstTry()}. Все покупки разобраны.</p>
+            </div><div class="mn3-panel mn3-tint">
+                <h3>План на похожую неделю</h3>
+                ${changesList || '<p>Все покупки сохранены без изменений.</p>'}
+                ${row('Экономия', money(saved))}${row('Прогноз расходов', money(forecast))}
+                <p>${compare(forecast, limit)}. ${kept()}</p>
+            </div></div>
+            <p class="mn3-note"><b>Мой вывод.</b> ${conclusion()}</p>
+            <div class="mn3-actions">
+                ${button('finish', 'Продолжить курс')}
+                ${!fits ? button('revise', 'Пересмотреть план', '', 'secondary') : ''}
+                ${button('another', 'Другой набор чеков', '', 'secondary')}
+            </div>`;
+    }
+
+    const screens = [intro, search, sort, review, plan, results];
     const actions = {
+        save() {
+            if (state.completed || !state.found.every(correct)) return;
+            state.step = 5;
+            state.completed = true;
+            state.result = { ...finances(), firstTry: firstTry(), conclusion: conclusion() };
+        },
+        revise() {
+            state.completed = false;
+            state.result = null;
+            state.step = 4;
+        },
+        another() {
+            const other = Object.keys(weeks).filter(id => id !== scenario);
+            scenario = other[Math.floor(Math.random() * other.length)];
+            state = null;
+        },
         review() { if (state.found.every(correct)) state.step = 3; },
         plan() { state.step = 4; },
         toggle(id) {
@@ -311,10 +362,15 @@
     };
 
     function render() {
+        screen.classList.toggle('mn3-results', state?.step === 5);
         screen.innerHTML = screens[state?.step || 0]();
     }
 
     function act(action, value) {
+        if (action === 'finish') {
+            if (state.completed) window.MNFinish.go();
+            return;
+        }
         const previous = state?.step;
         actions[action](value);
         if (state) {

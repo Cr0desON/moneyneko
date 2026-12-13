@@ -120,6 +120,7 @@
                 if (!valid(state.positions) || state.positions.length !== week.ids.length ||
                     !valid(state.found) || !valid(state.changes) || state.changes.some(id => !receipts[id].change) ||
                     !state.answers || !state.first || !Number.isInteger(state.step) || state.step < 1 || state.step > 5 ||
+                    state.completed !== (state.step === 5) ||
                     (state.step > 1 && state.found.length !== week.ids.length) ||
                     (state.selected !== null && !state.found.includes(state.selected)) ||
                     (state.step === 2 && !state.selected) ||
