@@ -116,6 +116,34 @@
             ['Сделать фото на память', 0, 'Сохранить фотографию вместо магнита'])
     };
 
+    // Только для повторных прохождений. Обе цели видны в описании до ответа.
+    const mixed = {
+        К01: {
+            context: 'У Вани есть термокружка. Сегодня он взял любимый кофе по дороге, чтобы сэкономить время и побаловать себя перед парой.',
+            comfort: 'Готовый напиток сэкономил время на приготовлении кофе дома.',
+            leisure: 'Ваня хотел порадовать себя любимым напитком перед занятиями.'
+        },
+        К11: {
+            context: 'Обычный билет уже оплачен. Ваня доплатил за просторное место у панорамного окна, чтобы вытянуть ноги и любоваться горами.',
+            comfort: 'Дополнительное пространство делает поездку удобнее.',
+            leisure: 'Ваня выбрал панорамное окно ради впечатлений от горного пейзажа.'
+        },
+        Д03: {
+            context: 'Бесплатная версия работает с рекламой. Ваня оплатил подписку, чтобы слушать любимые альбомы и не отвлекаться на паузы.',
+            comfort: 'Подписка избавила Ваню от рекламных пауз. Бесплатная версия ему тоже доступна.',
+            leisure: 'Ваня слушает любимые альбомы в свободное время ради удовольствия.'
+        },
+        Д11: {
+            context: 'Роман для отдыха есть в библиотеке. Ваня купил свой экземпляр, чтобы читать в удовольствие и не ездить за книгой и обратно.',
+            comfort: 'Собственный экземпляр экономит время на двух поездках в библиотеку.',
+            leisure: 'Ваня купил роман ради удовольствия от чтения в свободное время.'
+        }
+    };
+    function accepts(state, id, answer) {
+        return answer === category(id) ||
+            (state.mixedId === id && Object.hasOwn(mixed, id) && (answer === 1 || answer === 2));
+    }
+
     function week(title, context, opening, logged, plan, ids) {
         return { title, context, opening: cents(opening), income: 0,
             logged: logged.map(cents), plan: plan.map(cents), ids: ids.split(' ') };
@@ -213,7 +241,8 @@
         const week = { ...weeks[scenario], ids };
         const positions = shuffle(ids);
         return {
-            version, rulesVersion: 2, scenario, week, positions,
+            version, rulesVersion: 3, scenario, week, positions,
+            mixedId: previous.length ? positions.find(id => Object.hasOwn(mixed, id)) || null : null,
             purchases: week.ids.map(id => ({ id, amount: receipts[id].amount })),
             id: window.crypto?.randomUUID?.() || Date.now() + '-' + Math.random(),
             step: 1, found: [], selected: null, assisted: false, zone: 0,
@@ -234,12 +263,13 @@
                     ids.every(id => week.ids.includes(id));
                 if (!valid(state.positions) || state.positions.length !== week.ids.length ||
                     !valid(state.found) || !valid(state.changes) || state.changes.some(id => !receipts[id].change) ||
+                    (state.mixedId != null && (!ids.includes(state.mixedId) || !Object.hasOwn(mixed, state.mixedId))) ||
                     !state.answers || !state.first || !Number.isInteger(state.step) || state.step < 1 || state.step > 5 ||
                     state.completed !== (state.step === 5) ||
                     (state.step > 1 && state.found.length !== week.ids.length) ||
                     (state.selected !== null && !state.found.includes(state.selected)) ||
                     (state.step === 2 && !state.selected) ||
-                    (state.step > 2 && !week.ids.every(id => state.answers[id] === 'НКД'.indexOf(id[0]))) ||
+                    (state.step > 2 && !week.ids.every(id => accepts(state, id, state.answers[id]))) ||
                     ![0, 1, 2, 3].includes(state.zone)) return null;
                 return { ...state, week };
             },
@@ -251,5 +281,5 @@
         };
     }
 
-    window.MNReceipts = { categories, receipts, weeks, category, sum, total, saving, start, storage };
+    window.MNReceipts = { categories, receipts, mixed, accepts, weeks, category, sum, total, saving, start, storage };
 })();

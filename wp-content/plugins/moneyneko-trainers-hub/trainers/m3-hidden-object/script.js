@@ -5,7 +5,7 @@
     if (!root) return;
     document.body.classList.add('mn3-hide-sidebar');
 
-    const { categories, receipts, weeks, category, sum, total, saving, start, storage } = window.MNReceipts;
+    const { categories, receipts, mixed, accepts, weeks, sum, total, saving, start, storage } = window.MNReceipts;
     const store = storage(window.mnTrainerm3Data);
     const screen = root.querySelector('#mn3-screen');
     const picture = root.querySelector('template').innerHTML;
@@ -107,7 +107,7 @@
         const item = receipts[id];
         return `<article class="mn3-panel mn3-receipt" draggable="${draggable}">
             <div class="mn3-eyebrow">${caption}</div><h3>${item.name}</h3>
-            <strong>${money(item.amount)}</strong><p>${item.context}</p>
+            <strong>${money(item.amount)}</strong><p>${state.mixedId === id ? mixed[id].context : item.context}</p>
             <footer>${item.day}<span>Покупка оплачена</span></footer></article>`;
     }
 
@@ -139,8 +139,8 @@
         if (state.found.length === state.positions.length) state.assisted = false;
     }
 
-    const correct = id => state.answers[id] === category(id);
-    const firstTry = () => state.found.filter(id => state.first[id] === category(id)).length;
+    const correct = id => accepts(state, id, state.answers[id]);
+    const firstTry = () => state.found.filter(id => accepts(state, id, state.first[id])).length;
 
     function sort() {
         const { selected, found, answers } = state;
@@ -150,7 +150,7 @@
         const answered = answers[selected] !== undefined;
         const count = found.filter(correct).length;
         const columns = categories.map(([title, description], i) => {
-            const list = found.filter(id => correct(id) && category(id) === i);
+            const list = found.filter(id => correct(id) && answers[id] === i);
             const items = list.map(id => `<span class="${selected === id ? 'recent' : ''}">
                 ${selected === id ? '✓ ' : ''}${receipts[id].name} · ${money(receipts[id].amount)}</span>`).join('');
             return `<button type="button" class="mn3-choice" data-action="choose" data-value="${i}"
@@ -160,8 +160,15 @@
             </button>`;
         }).join('');
         const next = index < found.length - 1 ? button('next', 'Следующий чек') : button('review', 'Сравнить с планом');
+        let reason = item.reason;
+        if (state.mixedId === selected) {
+            const { comfort, leisure } = mixed[selected];
+            reason = done ? (answers[selected] === 1 ? comfort : leisure) +
+                ' Здесь подходят и «Комфорт», и «Досуг и желания». В разборе учтём твой выбор.' :
+                'У Вани была доступная альтернатива. Подумай, что он получил за деньги — удобство или удовольствие.';
+        }
         const feedback = answered ? `<p class="mn3-note ${done ? 'positive' : 'attention'}" role="status">
-            <b>${done ? 'Верно!' : 'Попробуй ещё раз.'}</b> ${item.reason}
+            <b>${done ? 'Верно!' : 'Попробуй ещё раз.'}</b> ${reason}
             ${done ? '' : 'Выбери другую категорию.'}</p>` : '';
         return header('Зачем была эта покупка?', 'Выбери категорию с учётом обстоятельств. Ошибку можно исправить сразу, без нового поиска.') +
             `<div class="mn3-status"><b>Разобрано <em>${count} из ${found.length}</em></b>
@@ -213,7 +220,7 @@
     function review() {
         const { week, found } = state;
         const { logged, actual, limit, before, balance } = finances();
-        const facts = week.logged.map((base, i) => base + total(found.filter(id => category(id) === i)));
+        const facts = week.logged.map((base, i) => base + total(found.filter(id => state.answers[id] === i)));
         const deltas = facts.map((fact, i) => fact - week.plan[i]);
         const largest = Math.max(...deltas);
         const label = categories[deltas.indexOf(largest)][0];
