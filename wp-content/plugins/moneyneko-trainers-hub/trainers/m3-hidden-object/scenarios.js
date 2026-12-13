@@ -121,7 +121,10 @@
                     !valid(state.found) || !valid(state.changes) || state.changes.some(id => !receipts[id].change) ||
                     !state.answers || !state.first || !Number.isInteger(state.step) || state.step < 1 || state.step > 5 ||
                     (state.step > 1 && state.found.length !== week.ids.length) ||
-                    (state.selected && !week.ids.includes(state.selected))) return null;
+                    (state.selected !== null && !state.found.includes(state.selected)) ||
+                    (state.step === 2 && !state.selected) ||
+                    (state.step > 2 && !week.ids.every(id => state.answers[id] === 'НКД'.indexOf(id[0]))) ||
+                    ![0, 1, 2].includes(state.zone)) return null;
                 return { ...state, week };
             },
             save(state) {

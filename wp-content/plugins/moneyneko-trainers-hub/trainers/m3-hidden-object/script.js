@@ -131,8 +131,74 @@
         if (state.found.length === state.positions.length) state.assisted = false;
     }
 
-    const screens = [intro, search];
+    const category = id => 'НКД'.indexOf(id[0]);
+    const correct = id => state.answers[id] === category(id);
+    const firstTry = () => state.found.filter(id => state.first[id] === category(id)).length;
+
+    function sort() {
+        const { selected, found, answers } = state;
+        const index = found.indexOf(selected);
+        const item = receipts[selected];
+        const done = correct(selected);
+        const answered = answers[selected] !== undefined;
+        const count = found.filter(correct).length;
+        const columns = categories.map(([title, description], i) => {
+            const list = found.filter(id => correct(id) && category(id) === i);
+            const items = list.map(id => `<span class="${selected === id ? 'recent' : ''}">
+                ${selected === id ? '✓ ' : ''}${receipts[id].name} · ${money(receipts[id].amount)}</span>`).join('');
+            return `<button type="button" class="mn3-choice" data-action="choose" data-value="${i}"
+                aria-pressed="${answers[selected] === i}" ${done ? 'disabled' : ''}>
+                <b>${title}</b><span>${description}</span>
+                <span class="mn3-items">${items || 'Пока пусто'}</span>
+            </button>`;
+        }).join('');
+        const next = index < found.length - 1 ? button('next', 'Следующий чек') : button('review', 'Сравнить с планом');
+        const feedback = answered ? `<p class="mn3-note ${done ? 'positive' : 'attention'}" role="status">
+            <b>${done ? 'Верно!' : 'Попробуй ещё раз.'}</b> ${item.reason}
+            ${done ? '' : 'Выбери другую категорию.'}</p>` : '';
+        return header('Зачем была эта покупка?', 'Выбери категорию с учётом обстоятельств. Ошибку можно исправить сразу, без нового поиска.') +
+            `<div class="mn3-status"><b>Разобрано <em>${count} из ${found.length}</em></b>
+                <span>Чек ${index + 1} из ${found.length}</span></div>
+            <div class="mn3-sort">
+                ${card(selected, 'Чек ' + (index + 1) + ' из ' + found.length, !done)}
+                <div><div class="mn3-choices">${columns}</div>${feedback}
+                    <div class="mn3-actions">${done ? next : ''}
+                    ${count === found.length && index < found.length - 1 ? button('review', 'К расходам', '', 'secondary') : ''}</div>
+                </div>
+            </div>`;
+    }
+
+    screen.addEventListener('dragstart', event => {
+        if (event.target.matches('.mn3-receipt[draggable="true"]')) {
+            event.dataTransfer.setData('text/plain', state.selected);
+        }
+    });
+    screen.addEventListener('dragover', event => {
+        if (event.target.closest('.mn3-choice:enabled')) event.preventDefault();
+    });
+    screen.addEventListener('drop', event => {
+        const choice = event.target.closest('.mn3-choice:enabled');
+        if (!choice) return;
+        event.preventDefault();
+        if (event.dataTransfer.getData('text/plain') === state.selected) act('choose', choice.dataset.value);
+    });
+
+    const screens = [intro, search, sort];
     const actions = {
+        sort() {
+            if (state.found.length !== state.positions.length) return;
+            state.selected = state.found[0];
+            state.step = 2;
+        },
+        choose(value) {
+            const id = state.selected;
+            if (correct(id)) return;
+            state.first[id] ??= Number(value);
+            state.answers[id] = Number(value);
+        },
+        next() {
+            if (correct(state.selected)) state.selected = state.found[state.found.indexOf(state.selected) + 1];
+        },
         start() { state = start(scenario); },
         zone(value) { state.zone = Number(value); hint = null; },
         view(id) { find(id); },
@@ -159,14 +225,15 @@
             try { store.save(state); } catch { warn(); }
         }
         render();
-        if (previous !== state?.step) {
+        if (previous !== state?.step || action === 'next') {
             const heading = screen.querySelector('h2');
             heading.focus({ preventScroll: true });
             root.scrollIntoView({ block: 'start' });
         } else {
             const target = screen.querySelector(`[data-action="${action}"][data-value="${value}"]`) ||
                 screen.querySelector('.mn3-primary');
-            target?.focus({ preventScroll: true });
+            if (target?.disabled) screen.querySelector('.mn3-primary')?.focus();
+            else target?.focus({ preventScroll: true });
         }
     }
 
