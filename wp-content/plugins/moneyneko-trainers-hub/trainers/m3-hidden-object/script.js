@@ -1,198 +1,476 @@
-(function () {
+(() => {
     'use strict';
 
-    // Цены убраны, осталась только нужная для геймплея логика
-    const RECEIPTS_DATA = [
-        { id: 1, name: 'Счёт за интернет', emoji: '🌐', correct: 'mandatory', top: '41%', left: '22%' },
-        { id: 2, name: 'Обед в фастфуде', emoji: '🍔', correct: 'non_mandatory', top: '74%', left: '13%' },
-        { id: 3, name: 'Кофе на вынос', emoji: '☕', correct: 'non_mandatory', top: '83%', left: '14%' },
-        { id: 4, name: 'Учебники', emoji: '📚', correct: 'mandatory', top: '94%', left: '10%' },
-        { id: 5, name: 'Билет в кино', emoji: '🎬', correct: 'desirable', top: '70%', left: '50%' },
-        { id: 6, name: 'Новые кроссовки', emoji: '👟', correct: 'desirable', top: '88%', left: '40%' },
-        { id: 7, name: 'Корм для кота', emoji: '🐈', correct: 'mandatory', top: '66%', left: '63%' },
-        { id: 8, name: 'Химчистка куртки', emoji: '🧥', correct: 'non_mandatory', top: '18%', left: '80%' }
+    const root = document.getElementById('mn-trainer-m3');
+    if (!root) return;
+    document.body.classList.add('mn3-hide-sidebar');
+
+    const { categories, receipts, mixed, accepts, weeks, sum, total, saving, start, storage } = window.MNReceipts;
+    const store = storage(window.mnTrainerm3Data);
+    const screen = root.querySelector('#mn3-screen');
+    const pictures = root.querySelectorAll('template[data-room]');
+    const steps = ['Ситуация', 'Поиск чеков', 'Категории', 'Разбор трат', 'Новый план', 'Итоги'];
+    const currency = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+    const money = amount => currency.format(amount / 100).replace(/(\d)(?=\d{3}(?:,|$))/g, '$1\u00a0') + '\u00a0₽';
+    const row = (label, value) => `<div class="mn3-row"><span>${label}</span><b>${value}</b></div>`;
+    const button = (action, label, value = '', type = 'primary') =>
+        `<button type="button" class="mn3-${type}" data-action="${action}" data-value="${value}">${label}</button>`;
+
+    function warn() {
+        root.querySelector('#mn3-warning').textContent =
+            'Не удалось сохранить попытку в браузере. Можно продолжать, но при обновлении страницы прогресс может потеряться.';
+    }
+    let state = null;
+    try { state = store.load(); } catch { warn(); }
+    let scenario = state?.scenario || 'cat';
+    let previousIds = [];
+    let hint = null;
+
+    function header(title, description) {
+        const step = state?.step || 0;
+        return `<header>
+            <div class="mn3-eyebrow">В поисках потерянного чека <span>${step + 1} из 6</span></div>
+            <h2 tabindex="-1">${title}</h2><p>${description}</p>
+            <div class="mn3-progress" aria-label="Этап ${step + 1} из 6. ${steps[step]}">
+                ${steps.map((label, i) => `<div class="${i <= step ? 'reached' : ''}" ${i === step ? 'aria-current="step"' : ''}>
+                    <span>${i + 1}. ${label}</span></div>`).join('')}
+            </div></header>`;
+    }
+
+    function intro() {
+        const week = weeks[scenario];
+        return header('Куда ушли деньги за неделю?',
+            'Ваня записал только часть расходов за семь дней. Помоги найти чеки, восстановить сумму трат и составить более точный план.') +
+            `<div class="mn3-pair"><div>
+                <div class="mn3-panel mn3-tint"><h3>${week.title}</h3>
+                    ${row('Деньги в начале недели', money(week.opening))}
+                    ${row('План расходов', money(sum(week.plan)))}
+                    ${row('Уже записано', money(sum(week.logged)))}
+                    ${row('Потеряно чеков', week.ids.length)}
+                </div>
+                <p>${week.context}</p>
+                <h3>Что нужно сделать</h3>
+                <ol><li>Найти чеки в комнате.</li><li>Разобраться, зачем Ваня совершил покупки.</li>
+                    <li>Сравнить план с фактом и спланировать похожую неделю.</li></ol>
+                ${button('start', 'Начать поиск')}
+                <small>Спешить не нужно. Подсказки не снижают результат.</small>
+            </div>
+            <div class="mn3-preview">${picture()}
+                <p class="mn3-note">Все покупки уже оплачены. Поиск поможет их учесть.</p>
+                <small>В следующем прохождении изменятся комната и набор чеков.</small>
+            </div></div>`;
+    }
+
+    // Области для телефона заданы в процентах. Для каждой цели указаны
+    // подпись, центр в пикселях исходного рисунка, номер области и ширина.
+    const rooms = [
+        {
+            name: 'Комната', width: 1197, height: 880,
+            areas: [
+                ['Стол', 0, 9, 44, 50], ['У кресла', 29, 46, 41, 54],
+                ['Шкаф', 60, 0, 40, 54], ['Корзина', 0, 60, 36, 40]
+            ],
+            places: [
+                ['Стол у ноутбука', 263, 376, 0, 116],
+                ['Смятая бумага возле корзины', 169, 693, 3, 54],
+                ['Корзина', 164, 618, 3, 84, 'above'],
+                ['Карман джинсов на кресле', 619, 579, 1, 62],
+                ['Пол рядом с котом', 761, 572, 1, 72],
+                ['Книга возле корзины', 130, 765, 3, 104, 'below'],
+                ['Куртка в шкафу', 951, 199, 2, 65],
+                ['Карман джинсов на полу', 488, 717, 1, 66]
+            ]
+        },
+        {
+            name: 'Кухня', width: 1448, height: 1086,
+            areas: [
+                ['Мойка', 0, 8, 41, 46], ['Плита', 41, 0, 59, 54],
+                ['Стол', 0, 54, 45, 46], ['Пол', 45, 54, 55, 46]
+            ],
+            places: [
+                ['Подоконник у цветов', 195, 314, 0, 90],
+                ['Край мойки', 439, 459, 0, 88],
+                ['Столешница у чайника', 766, 366, 1, 92],
+                ['Магнит на холодильнике', 1360, 179, 1, 88],
+                ['Корзинка с выпечкой', 162, 794, 2, 98],
+                ['Стол возле кружки', 493, 805, 2, 118],
+                ['Пол у духовки', 917, 744, 3, 96],
+                ['Сиденье табурета', 1323, 806, 3, 108]
+            ]
+        },
+        {
+            name: 'Гостиная', width: 1448, height: 1086,
+            areas: [
+                ['Диван', 0, 19, 34, 48], ['Полки', 34, 0, 32, 54],
+                ['Стол', 3, 64, 56, 36], ['Гитара', 63, 20, 37, 80]
+            ],
+            places: [
+                ['Спинка дивана', 129, 368, 0, 86],
+                ['Левый подлокотник', 77, 602, 0, 102],
+                ['Карман куртки', 637, 452, 1, 72],
+                ['Книги на полке', 805, 165, 1, 58],
+                ['Журнальный столик', 699, 862, 2, 126],
+                ['Ковёр возле стола', 216, 991, 2, 106],
+                ['Тумба у проигрывателя', 1223, 432, 3, 100],
+                ['Карман спортивной сумки', 1329, 858, 3, 60]
+            ]
+        }
     ];
+    // Старые попытки открываются с исходной иллюстрацией.
+    let roomIndex = Number.isInteger(state?.roomIndex) && rooms[state.roomIndex] ? state.roomIndex : 0;
+    const picture = () => pictures[roomIndex].innerHTML;
+    const place = id => rooms[roomIndex].places[state.positions.indexOf(id)];
 
-    let state = { foundIds: [], answered: {}, activeId: null };
-    let timerInterval = null;
-    let secondsElapsed = 0;
-
-    const $ = id => document.getElementById(id);
-    const roomContainer = $('mn3-room');
-    const purchasesList = $('mn3-purchases-list');
-    const popup = $('mn3-popup');
-
-    // Функция скрытия сайдбара
-    function hideTutorSidebar() {
-        document.body.classList.add('mn3-hide-sidebar');
+    function targetTop(scene, y, offset) {
+        const top = y * 100 / scene.height + '%';
+        if (!offset) return top;
+        // На узких экранах оставляем место для смятого чека между корзиной и книгой.
+        const paperY = scene.places[1][2] * 100 / scene.height + '%';
+        return offset === 'above' ? `min(${top}, ${paperY} - var(--spot-size))` :
+            `max(${top}, ${paperY} + var(--spot-size))`;
     }
 
-    function init() {
-        if (!roomContainer) return;
-
-        $('mn3-btn-start').onclick = startSearch;
-        $('mn3-popup-close').onclick = () => popup.style.display = 'none';
-
-        $('mn3-btn-finish-early').onclick = function() {
-            if (state.foundIds.length < RECEIPTS_DATA.length) {
-                alert('Ты нашел не все чеки! Поищи ещё (их спрятано 8 штук).');
-            } else {
-                startCategorization();
-            }
-        };
-
-        document.querySelectorAll('#mn3-popup .mn3-popup-buttons button').forEach(btn => {
-            btn.onclick = () => handleChoice(btn.dataset.choice);
-        });
-
-        renderHotspots();
+    function room() {
+        const scene = rooms[roomIndex];
+        const { places, areas } = scene;
+        const zone = areas[state.zone] ? state.zone : 0;
+        const [, x, y, w, h] = areas[zone];
+        const tabs = areas.map(([name], i) => `<button type="button" data-action="zone" data-value="${i}"
+            aria-pressed="${zone === i}">${name}</button>`).join('');
+        const targets = state.positions.map((id, i) => {
+            const [label, left, top, area, width, offset] = places[i];
+            const found = state.found.includes(id);
+            return `<button type="button" class="mn3-spot ${area === zone ? 'in-zone' : ''} ${id === hint ? 'hint' : ''}"
+                style="left:${left * 100 / scene.width}%;top:${targetTop(scene, top, offset)};width:${width * 100 / scene.width}%" data-value="${id}" data-action="find"
+                aria-label="${label}. ${found ? 'Найдено: ' + receipts[id].name : 'Посмотреть чек'}"
+                ${state.assisted && !found ? 'disabled' : ''}>${found ? '<span aria-hidden="true">✓</span>' : ''}</button>`;
+        }).join('');
+        return `<div class="mn3-tabs">${tabs}</div>
+            <div class="mn3-room" style="--full-ratio:${scene.width}/${scene.height};--ratio:${scene.width*w}/${scene.height*h}">
+                <div class="mn3-scene" style="--w:${10000/w}%;--x:${-100*x/w}%;--y:${-100*y/h}%">
+                    ${picture()}${targets}
+                </div>
+            </div>`;
     }
 
-    function startSearch() {
-        $('mn3-phase-intro').style.display = 'none';
-        $('mn3-phase-search').style.display = 'block';
-        
-        hideTutorSidebar();
-        
-        secondsElapsed = 0;
-        $('mn3-timer').textContent = '00:00';
-        if (timerInterval) clearInterval(timerInterval);
-        
-        timerInterval = setInterval(() => {
-            secondsElapsed++;
-            let m = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
-            let s = (secondsElapsed % 60).toString().padStart(2, '0');
-            if ($('mn3-timer')) $('mn3-timer').textContent = `${m}:${s}`;
-        }, 1000);
+    function card(id, caption, draggable = false) {
+        const item = receipts[id];
+        return `<article class="mn3-panel mn3-receipt" draggable="${draggable}">
+            <div class="mn3-eyebrow">${caption}</div><h3>${item.name}</h3>
+            <strong>${money(item.amount)}</strong><p>${state.mixedId === id ? mixed[id].context : item.context}</p>
+            <footer>${item.day}<span>Покупка оплачена</span></footer></article>`;
     }
 
-    function renderHotspots() {
-        roomContainer.innerHTML = '';
-        RECEIPTS_DATA.forEach(item => {
-            const btn = document.createElement('button');
-            btn.className = 'mn3-hotspot';
-            btn.style.top = item.top;
-            btn.style.left = item.left;
-            btn.onclick = () => findReceipt(item.id, btn);
-            roomContainer.appendChild(btn);
-        });
+    function search() {
+        const { found, selected, assisted, positions } = state;
+        const all = found.length === positions.length;
+        const chips = found.map(id => button('view', '✓ ' + receipts[id].name + ' · ' + money(receipts[id].amount), id, 'chip')).join('');
+        const help = assisted ? button('assist', 'Показать следующий чек') + button('manual', 'Искать самому', '', 'link') :
+            button('hint', 'Подсказка', '', 'secondary') + button('assist', 'Помочь найти остальные', '', 'link');
+        return header('Найди потерянные чеки', rooms[roomIndex].name + '. Нажимай на чеки. Каждая покупка попадёт в список только один раз.') +
+            `<div class="mn3-status"><b>Найдено <em>${found.length} из ${positions.length}</em></b><span>На сумму <b>${money(total(found))}</b></span></div>
+            <div class="mn3-search">
+                <div>${room()}</div>
+                <div aria-live="polite">${selected ? card(selected, 'Найденный чек') :
+                    '<p class="mn3-note">Нажми на бумажный чек, чтобы узнать сумму и обстоятельства покупки.</p>'}</div>
+            </div>
+            <div class="mn3-actions">${all ? button('sort', 'Разобрать покупки') : help}</div>
+            <p class="mn3-note" role="status">${all ? 'Все чеки найдены. Теперь разберём, зачем Ваня совершил покупки.' :
+                hint ? 'Посмотри внимательнее. ' + place(hint)[0] + ' — там есть чек.' :
+                'Пока найдены не все чеки, итоговая сумма расходов неизвестна.'}</p>
+            <div class="mn3-chips">${chips}</div>`;
     }
 
-    function findReceipt(id, btnElement) {
-        if (state.foundIds.includes(id)) return;
-        state.foundIds.push(id);
-        
-        btnElement.className = 'mn3-hotspot-found';
-        btnElement.innerHTML = '✓';
-        $('mn3-found-count').textContent = state.foundIds.length;
+    function find(id) {
+        if (!state.found.includes(id)) state.found.push(id);
+        state.selected = id;
+        state.zone = place(id)[3];
+        hint = null;
+        if (state.found.length === state.positions.length) state.assisted = false;
     }
 
-    function startCategorization() {
-        clearInterval(timerInterval);
-        $('mn3-summary-time').textContent = $('mn3-timer').textContent;
-        $('mn3-phase-search').style.display = 'none';
-        $('mn3-phase-categorize').style.display = 'block';
-        renderFoundPurchases();
-    }
+    const correct = id => accepts(state, id, state.answers[id]);
+    const firstTry = () => state.found.filter(id => accepts(state, id, state.first[id])).length;
 
-    function renderFoundPurchases() {
-        purchasesList.innerHTML = '';
-        const foundItems = RECEIPTS_DATA.filter(item => state.foundIds.includes(item.id));
-        
-        foundItems.forEach(item => {
-            const card = document.createElement('div');
-            card.className = 'mn3-p-card';
-            card.dataset.id = item.id;
-            card.innerHTML = `<span>${item.emoji} ${item.name}</span> <span class="status"></span>`;
-            card.onclick = () => { if (!state.answered[item.id]) openPopup(item); };
-            purchasesList.appendChild(card);
-        });
-    }
-
-    function openPopup(item) {
-        state.activeId = item.id;
-        $('mn3-popup-title').textContent = `${item.emoji} ${item.name}`;
-        popup.style.display = 'flex';
-    }
-
-    function handleChoice(choice) {
-        const item = RECEIPTS_DATA.find(i => i.id === state.activeId);
-        const isCorrect = item.correct === choice;
-        state.answered[item.id] = choice;
-
-        const card = purchasesList.querySelector(`[data-id="${item.id}"]`);
-        card.classList.add(isCorrect ? 'mn3-ok' : 'mn3-err');
-        card.querySelector('.status').textContent = isCorrect ? '✓' : '✗';
-
-        const zone = $(`mn3-z-${choice}`);
-        const chip = document.createElement('div');
-        chip.className = `mn3-chip ${isCorrect ? 'mn3-chip-ok' : 'mn3-chip-err'}`;
-        chip.textContent = `${item.emoji} ${item.name}`;
-        zone.appendChild(chip);
-
-        popup.style.display = 'none';
-        
-        if (Object.keys(state.answered).length === state.foundIds.length) {
-            setTimeout(showResult, 600);
+    function sort() {
+        const { selected, found, answers } = state;
+        const index = found.indexOf(selected);
+        const item = receipts[selected];
+        const done = correct(selected);
+        const answered = answers[selected] !== undefined;
+        const count = found.filter(correct).length;
+        const columns = categories.map(([title, description], i) => {
+            const list = found.filter(id => correct(id) && answers[id] === i);
+            const items = list.map(id => `<span class="${selected === id ? 'recent' : ''}">
+                ${selected === id ? '✓ ' : ''}${receipts[id].name} · ${money(receipts[id].amount)}</span>`).join('');
+            return `<button type="button" class="mn3-choice" data-action="choose" data-value="${i}"
+                aria-pressed="${answers[selected] === i}" ${done ? 'disabled' : ''}>
+                <b>${title}</b><span>${description}</span>
+                <span class="mn3-items">${items || 'Пока пусто'}</span>
+            </button>`;
+        }).join('');
+        const next = index < found.length - 1 ? button('next', 'Следующий чек') : button('review', 'Сравнить с планом');
+        let reason = item.reason;
+        if (state.mixedId === selected) {
+            const { comfort, leisure } = mixed[selected];
+            reason = done ? (answers[selected] === 1 ? comfort : leisure) +
+                ' Здесь подходят и «Комфорт», и «Досуг и желания». В разборе учтём твой выбор.' :
+                'У Вани была доступная альтернатива. Подумай, что он получил за деньги — удобство или удовольствие.';
         }
+        const feedback = answered ? `<p class="mn3-note ${done ? 'positive' : 'attention'}" role="status">
+            <b>${done ? 'Верно!' : 'Попробуй ещё раз.'}</b> ${reason}
+            ${done ? '' : 'Выбери другую категорию.'}</p>` : '';
+        return header('Зачем была эта покупка?', 'Выбери категорию с учётом обстоятельств. Ошибку можно исправить сразу, без нового поиска.') +
+            `<div class="mn3-status"><b>Разобрано <em>${count} из ${found.length}</em></b>
+                <span>Чек ${index + 1} из ${found.length}</span></div>
+            <div class="mn3-sort">
+                ${card(selected, 'Чек ' + (index + 1) + ' из ' + found.length, !done)}
+                <div><div class="mn3-choices">${columns}</div>${feedback}
+                    <div class="mn3-actions">${done ? next : ''}
+                    ${count === found.length && index < found.length - 1 ? button('review', 'К расходам', '', 'secondary') : ''}</div>
+                </div>
+            </div>`;
     }
 
-    function showResult() {
-        const totalFound = state.foundIds.length;
-        let correctCount = 0;
+    screen.addEventListener('dragstart', event => {
+        if (event.target.matches('.mn3-receipt[draggable="true"]')) {
+            event.dataTransfer.setData('text/plain', state.selected);
+        }
+    });
+    screen.addEventListener('dragover', event => {
+        if (event.target.closest('.mn3-choice:enabled')) event.preventDefault();
+    });
+    screen.addEventListener('drop', event => {
+        const choice = event.target.closest('.mn3-choice:enabled');
+        if (!choice) return;
+        event.preventDefault();
+        if (event.dataTransfer.getData('text/plain') === state.selected) act('choose', choice.dataset.value);
+    });
 
-        state.foundIds.forEach(id => {
-            const item = RECEIPTS_DATA.find(i => i.id === id);
-            if (state.answered[id] === item.correct) {
-                correctCount++;
-            }
-        });
+    const difference = value => (value > 0 ? '+' : '') + money(value);
 
-        const pct = totalFound ? Math.round((correctCount / totalFound) * 100) : 0;
-        const retryBtn = $('mn3-btn-retry');
+    // Прошлые платежи не зависят от того, какие альтернативы выбраны в прогнозе.
+    function finances() {
+        const { week, found, changes } = state;
+        const logged = sum(week.logged);
+        const limit = sum(week.plan);
+        const actual = logged + total(found);
+        const before = week.opening + week.income - logged;
+        const balance = before - total(found);
+        const saved = sum(changes.map(saving));
+        const forecast = actual - saved;
+        return { logged, limit, actual, before, balance, saved, forecast, fits: forecast <= limit };
+    }
 
-        $('mn3-result-score').textContent = `Правильно: ${correctCount} из ${totalFound}`;
-        $('mn3-summary-box').style.display = 'none'; 
-        
-        if (pct >= 80 && totalFound === RECEIPTS_DATA.length) {
-            $('mn3-result-emoji').textContent = '🎉';
-            $('mn3-result-text').textContent = 'Потрясающе! Все чеки найдены и распределены правильно.';
-            $('mn3-summary-box').style.display = 'block'; 
-            
-            retryBtn.textContent = 'Далее ➔';
-            retryBtn.style.background = '#4caf50';
+    function compare(amount, limit) {
+        if (amount === limit) return 'Точно по плану';
+        return money(Math.abs(amount - limit)) + (amount > limit ? ' сверх плана' : ' ниже плана');
+    }
 
-            retryBtn.onclick = function () {
-                retryBtn.textContent = 'Сохраняем… ⏳';
-                window.MNFinish.go();
-            };
+    function review() {
+        const { week, found } = state;
+        const { logged, actual, limit, before, balance } = finances();
+        const facts = week.logged.map((base, i) => base + total(found.filter(id => state.answers[id] === i)));
+        const deltas = facts.map((fact, i) => fact - week.plan[i]);
+        const largest = Math.max(...deltas);
+        const label = categories[deltas.indexOf(largest)][0];
+        const explanation = largest <= 0 ? 'План соблюдён по всем категориям.' :
+            `Больше всего план превышен в категории «${label}» — на ${money(largest)}. ` +
+            (actual <= limit ? 'По другим категориям удалось сэкономить, поэтому общий лимит соблюдён.' :
+                largest === deltas[0] ? 'Базовые расходы стоит планировать точнее. Не обязательно отказываться от всего отдыха.' :
+                'Сравни доступные замены и реши, какие покупки хочется оставить.');
+        const line = (name, plan, fact) => `<tr><th scope="row">${name}</th>
+            <td>${money(plan)}</td><td>${money(fact)}</td>
+            <td class="${fact > plan ? 'over' : ''}">${difference(fact - plan)}</td></tr>`;
+        const detail = (title, amount, rows) => `<details><summary>${title}<b>${amount}</b></summary>${rows}</details>`;
+        return header('Восстанови все расходы', 'Каждая покупка учтена один раз. Распределение по категориям помогает понять, куда ушли деньги.') +
+            `<div class="mn3-metrics">
+                ${detail('Было записано', money(logged), categories.map(([title], i) => row(title, money(week.logged[i]))).join(''))}
+                ${detail('Нашлось в чеках', '+' + money(total(found)), found.map(id => row(receipts[id].name, money(receipts[id].amount))).join(''))}
+                <div class="mn3-tint">Всего потрачено<b>${money(actual)}</b></div></div>
+            <table><thead><tr><th>Категория</th><th>План</th><th>Факт</th><th>Разница</th></tr></thead>
+                <tbody>${categories.map(([name], i) => line(name, week.plan[i], facts[i])).join('')}</tbody>
+                <tfoot>${line('Всего', limit, actual)}</tfoot></table>
+            <p class="mn3-note ${actual > limit ? 'attention' : 'positive'}">
+                <b>${compare(actual, limit)}.</b> ${explanation}</p>
+            <div class="mn3-pair"><div><h3>Сколько денег осталось?</h3>
+                <p>В начале недели было ${money(week.opening)}. Поступлений за неделю не было.</p>
+                ${row('По неполному учёту', money(before))}${row('Фактически осталось', money(balance))}
+            </div><div><h3>Что попробовать в следующий раз?</h3>
+                <p>Сохрани необходимые покупки и выбери, что готов изменить в похожей ситуации.</p>
+                <div class="mn3-actions">${button('plan', 'Составить новый план')}${button('sort', 'К категориям', '', 'link')}</div>
+            </div></div>`;
+    }
+
+    function kept() {
+        const items = state.week.ids.filter(id => !state.changes.includes(id)).map(id => receipts[id].name.toLowerCase());
+        return 'В плане остаются ' + items.join(', ') + '.';
+    }
+
+    function plan() {
+        const { actual, limit, balance, forecast, saved, fits } = finances();
+        const choices = state.week.ids.filter(id => receipts[id].change).map(id => {
+            const { amount, change } = receipts[id];
+            const selected = state.changes.includes(id);
+            return `<button type="button" class="mn3-option" data-action="toggle" data-value="${id}" aria-pressed="${selected}">
+                <span aria-hidden="true">${selected ? '✓' : ''}</span>
+                <span><b>${change.title}</b><small>${money(amount)} → ${money(change.price)} · ${change.condition}</small></span>
+                <b>−${money(saving(id))}</b></button>`;
+        }).join('');
+        return header('Похожая неделя в пределах ' + money(limit),
+            'Потребности Вани остаются прежними. Выбери изменения для будущих покупок. Нажми ещё раз, чтобы отменить выбор.') +
+            `<div class="mn3-pair"><div>${choices}
+                <p>${actual <= limit ? 'Неделя уже укладывается в лимит. Можно оставить все покупки и записывать их в день оплаты.' :
+                    'Базовые потребности учтены в любом варианте. Стоимость замен уже включена в расчёт.'}</p></div>
+            <div class="mn3-panel mn3-tint">
+                <div aria-live="polite">
+                    Расходы по новому плану<strong>${money(forecast)}</strong>
+                    ${row('Исходный расчёт', money(actual))}
+                    ${row('Выбранные изменения', (saved ? '−' : '') + money(saved))}
+                    ${row(fits ? 'Запас до лимита' : 'Сверх лимита', money(Math.abs(limit - forecast)))}
+                    <p class="mn3-note ${fits ? 'positive' : 'attention'}">${fits ? 'План укладывается в лимит.' :
+                        'До лимита нужно сократить ещё ' + money(forecast - limit) + '. Попробуй другую комбинацию.'}</p>
+                    <p>${kept()}</p>
+                </div>
+                <p><b>Мой вывод.</b> ${conclusion()}</p>
+                ${button('save', 'Сохранить мой вывод')}
+                ${fits ? '' : '<small>Разбор будет зачтён. План можно пересмотреть на экране итогов.</small>'}
+                <small>Это прогноз. Остаток за прошлую неделю не изменится и составит ${money(balance)}.</small>
+                ${button('review', 'К разбору трат', '', 'link')}
+            </div></div>`;
+    }
+
+    function conclusion() {
+        if (!finances().fits) return 'Учту все покупки в день оплаты и пересмотрю план, пока расходы превышают лимит.';
+        if (!state.changes.length) return 'Буду записывать покупки в день оплаты, чтобы сразу видеть реальный остаток.';
+        return 'Сначала оставлю деньги на необходимое, а для остальных покупок сравню доступные варианты.';
+    }
+
+    function results() {
+        const { actual, limit, balance, forecast, saved, fits } = finances();
+        const { found, changes } = state;
+        const changesList = changes.map(id => row('✓ ' + receipts[id].change.title, '−' + money(saving(id)))).join('');
+        return header('Теперь расходы учтены', 'Ты восстановил расходы Вани за неделю и составил план для похожей ситуации.') +
+            `<div class="mn3-pair"><div class="mn3-panel">
+                <h3>Прошедшая неделя</h3>
+                ${row('Найдено чеков', found.length + ' из ' + state.positions.length)}
+                ${row('Всего потрачено', money(actual))}
+                ${row('Сравнение с планом', compare(actual, limit))}
+                ${row('Осталось денег', money(balance))}
+                <p>Категории с первой попытки — ${firstTry()} из ${found.length}.
+                Исправлено после объяснения — ${found.length - firstTry()}. Все покупки разобраны.</p>
+            </div><div class="mn3-panel mn3-tint">
+                <h3>План на похожую неделю</h3>
+                ${changesList || '<p>Все покупки сохранены без изменений.</p>'}
+                ${row('Экономия', money(saved))}${row('Прогноз расходов', money(forecast))}
+                <p>${compare(forecast, limit)}. ${kept()}</p>
+            </div></div>
+            <p class="mn3-note"><b>Мой вывод.</b> ${conclusion()}</p>
+            <div class="mn3-actions">
+                ${button('finish', 'Продолжить курс')}
+                ${!fits ? button('revise', 'Пересмотреть план', '', 'secondary') : ''}
+                ${button('another', 'Другой набор чеков', '', 'secondary')}
+            </div>`;
+    }
+
+    const screens = [intro, search, sort, review, plan, results];
+    const actions = {
+        save() {
+            if (state.completed || !state.found.every(correct)) return;
+            state.step = 5;
+            state.completed = true;
+            state.result = { ...finances(), firstTry: firstTry(), conclusion: conclusion() };
+        },
+        revise() {
+            state.completed = false;
+            state.result = null;
+            state.step = 4;
+        },
+        another() {
+            const other = Object.keys(weeks).filter(id => id !== scenario);
+            scenario = other[Math.floor(Math.random() * other.length)];
+            previousIds = state.week.ids;
+            roomIndex = (roomIndex + 1) % rooms.length;
+            state = null;
+        },
+        review() { if (state.found.every(correct)) state.step = 3; },
+        plan() { state.step = 4; },
+        toggle(id) {
+            if (!receipts[id].change) return;
+            if (state.changes.includes(id)) state.changes = state.changes.filter(item => item !== id);
+            else state.changes.push(id);
+        },
+        sort() {
+            if (state.found.length !== state.positions.length) return;
+            state.selected = state.found[0];
+            state.step = 2;
+        },
+        choose(value) {
+            const id = state.selected;
+            if (correct(id)) return;
+            state.first[id] ??= Number(value);
+            state.answers[id] = Number(value);
+        },
+        next() {
+            if (correct(state.selected)) state.selected = state.found[state.found.indexOf(state.selected) + 1];
+        },
+        start() {
+            state = start(scenario, previousIds);
+            state.roomIndex = roomIndex;
+        },
+        zone(value) { state.zone = Number(value); hint = null; },
+        view(id) { find(id); },
+        find(id) { find(id); },
+        hint() {
+            hint = state.positions.find(id => !state.found.includes(id));
+            state.zone = place(hint)[3];
+        },
+        assist() {
+            state.assisted = true;
+            find(state.positions.find(id => !state.found.includes(id)));
+        },
+        manual() { state.assisted = false; }
+    };
+
+    function render() {
+        screen.classList.toggle('mn3-results', state?.step === 5);
+        screen.innerHTML = screens[state?.step || 0]();
+    }
+
+    function act(action, value) {
+        if (action === 'finish') {
+            if (state.completed) window.MNFinish.go();
+            return;
+        }
+        const previous = state?.step;
+        actions[action](value);
+        if (state) {
+            try { store.save(state); } catch { warn(); }
+        }
+        render();
+        if (previous !== state?.step || action === 'next') {
+            const heading = screen.querySelector('h2');
+            heading.focus({ preventScroll: true });
+            root.scrollIntoView({ block: 'start' });
         } else {
-            $('mn3-result-emoji').textContent = '🤔';
-            $('mn3-result-text').textContent = 'Чтобы пройти дальше, не ошибайся в категориях (минимум 80% правильных).';
-            
-            retryBtn.textContent = 'Попробовать снова';
-            retryBtn.style.background = '#5b67f8'; 
-            retryBtn.onclick = resetGame;
+            const target = screen.querySelector(`[data-action="${action}"][data-value="${value}"]`) ||
+                screen.querySelector('.mn3-primary');
+            if (action === 'hint') {
+                screen.querySelector('.hint')?.focus();
+                return;
+            }
+            if (target?.disabled) screen.querySelector('.mn3-primary')?.focus();
+            else target?.focus({ preventScroll: true });
+            if (action === 'choose' || action === 'assist' || action === 'view') {
+                const feedback = action === 'choose' ? '.mn3-note' : '.mn3-receipt';
+                screen.querySelector(feedback)?.scrollIntoView({ block: 'nearest' });
+            }
         }
-
-        $('mn3-result-popup').style.display = 'flex';
     }
 
-    function resetGame() {
-        state = { foundIds: [], answered: {}, activeId: null };
-        if (timerInterval) clearInterval(timerInterval);
-        $('mn3-result-popup').style.display = 'none';
-        $('mn3-phase-categorize').style.display = 'none';
-        $('mn3-phase-search').style.display = 'none';
-        $('mn3-phase-intro').style.display = 'block';
-        $('mn3-summary-box').style.display = 'none';
-        ['mandatory', 'non_mandatory', 'desirable'].forEach(z => {
-            const zone = $(`mn3-z-${z}`);
-            if (zone) zone.innerHTML = '';
-        });
-        renderHotspots();
-        document.body.classList.remove('mn3-hide-sidebar'); // Возвращаем меню если решили перезапустить
-    }
-
-    document.addEventListener('DOMContentLoaded', init);
+    screen.addEventListener('click', event => {
+        const control = event.target.closest('button[data-action]');
+        if (control && !control.disabled) act(control.dataset.action, control.dataset.value);
+    });
+    render();
 })();
