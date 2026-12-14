@@ -75,3 +75,108 @@ add_action( 'tutor_after_registration_form_wrap', function () {
     </div>
     <?php
 } );
+
+// Переносит существующие блоки после полной сборки формы Tutor LMS.
+add_action( 'wp_footer', function () {
+    if ( ! is_page( 537 ) ) {
+        return;
+    }
+    ?>
+    <script>
+        (function () {
+            'use strict';
+
+            function normalizedText(element) {
+                return element.textContent.replace(/\s+/g, ' ').trim();
+            }
+
+            function moveRegistrationBlocks() {
+                const registration = document.getElementById('tutor-registration-wrap');
+                const form = document.getElementById('tutor-registration-form');
+
+                if (!registration || !form) {
+                    return false;
+                }
+
+                const googleBlock = form.querySelector('#nsl-custom-login-form-1');
+
+                const accountBlock = form.querySelector(
+                    '.tutor-flex.tutor-items-center.tutor-justify-center.tutor-gap-2.tutor-mt-6'
+                );
+
+                const homeLink = Array.from(registration.querySelectorAll('a.tutor-btn-link')).find(function (link) {
+                    return normalizedText(link).replace(/^←\s*/, '') === 'На главную';
+                });
+
+                const homeBlock = homeLink
+                    ? homeLink.closest('.tutor-flex.tutor-justify-center.tutor-mt-4')
+                    : null;
+
+                if (!googleBlock || !accountBlock || !homeBlock) {
+                    return false;
+                }
+
+                // Исходная ссылка «Уже есть учётная запись?» — после Google.
+                googleBlock.insertAdjacentElement('afterend', accountBlock);
+                accountBlock.classList.add('mn-registration-account-link');
+
+                // Переносим весь контейнер ссылки «На главную», не только тег <a>.
+                accountBlock.insertAdjacentElement('afterend', homeBlock);
+                homeBlock.classList.add('mn-registration-home-link');
+
+                // Убираем пустой ряд, содержащий лишь служебные style/script Nextend.
+                const emptyMiddleRow = Array.from(form.children).find(function (row) {
+                    const column = row.firstElementChild;
+
+                    return (
+                        row.classList.contains('tutor-form-row') &&
+                        column &&
+                        column.classList.contains('tutor-form-col-12') &&
+                        column.querySelector('style, script') &&
+                        !column.querySelector('input, select, textarea, button, .tutor-form-group')
+                    );
+                });
+
+                if (emptyMiddleRow) {
+                    emptyMiddleRow.style.display = 'none';
+                }
+
+                return true;
+            }
+
+            function init() {
+                if (moveRegistrationBlocks()) {
+                    return;
+                }
+
+                const registration = document.getElementById('tutor-registration-wrap');
+                if (!registration) {
+                    return;
+                }
+
+                // На случай, если Nextend добавит Google-блок чуть позднее.
+                const observer = new MutationObserver(function () {
+                    if (moveRegistrationBlocks()) {
+                        observer.disconnect();
+                    }
+                });
+
+                observer.observe(registration, {
+                    childList: true,
+                    subtree: true
+                });
+
+                window.setTimeout(function () {
+                    observer.disconnect();
+                }, 4000);
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init, { once: true });
+            } else {
+                init();
+            }
+        }());
+    </script>
+    <?php
+}, 100 );

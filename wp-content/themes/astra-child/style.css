@@ -1569,3 +1569,79 @@ body.privacy-policy article .wp-block-button__link:active {
     margin: 12px 0 0 !important;
     text-align: center;
 }
+
+@media (max-width: 600px) {
+
+    /* Меньший отступ перед разделителем Google */
+    #tutor-registration-wrap #nsl-custom-login-form-1 {
+        margin: 2px 0 0 !important;
+    }
+
+    /* Более короткая защищённая зона текста — линии снова видны по бокам */
+    #tutor-registration-wrap .nsl-container::before {
+        margin: 2px 0 10px !important;
+        padding: 4px 0;
+        font-size: 15px;
+        white-space: nowrap;
+        background:
+                linear-gradient(
+                        rgba(44, 62, 80, 0.30),
+                        rgba(44, 62, 80, 0.30)
+                ) left center / calc(50% - 108px) 1px no-repeat,
+                linear-gradient(
+                        rgba(44, 62, 80, 0.30),
+                        rgba(44, 62, 80, 0.30)
+                ) right center / calc(50% - 108px) 1px no-repeat;
+    }
+
+    /* Ссылка входа после Google: текст и действие в отдельных строках */
+    #tutor-registration-wrap .mn-registration-account-link {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px !important;
+        margin: 14px 0 0 !important;
+        text-align: center !important;
+        line-height: 1.35;
+    }
+
+    #tutor-registration-wrap .mn-registration-account-link .tutor-small {
+        font-size: 15px;
+        white-space: nowrap;
+    }
+
+    #tutor-registration-wrap .mn-registration-account-link .tutor-btn-link {
+        padding: 0 !important;
+        font-size: 17px;
+        line-height: 1.35;
+        white-space: nowrap;
+    }
+
+    /* Полная надпись Google на узком экране, без изменения высоты кнопки */
+    #tutor-registration-wrap .nsl-button .nsl-button-label-container,
+    #tutor-registration-wrap .nsl-button .nsl-button-label {
+        font-size: 16px !important;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 480px) {
+
+    /* Карточка почти на всю доступную ширину */
+    #tutor-registration-wrap {
+        box-sizing: border-box !important;
+        width: calc(100% - 24px) !important;
+        max-width: none !important;
+        padding: 50px 18px 32px !important;
+        margin: 40px auto !important;
+    }
+
+    /*
+     * Убираем второй крупный боковой отступ Tutor LMS.
+     * Вертикальный ритм формы сохраняется.
+     */
+    #tutor-registration-form {
+        padding: 32px 6px !important;
+    }
+}
