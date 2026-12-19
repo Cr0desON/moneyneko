@@ -15,6 +15,7 @@
     let editing;
     let introShown = false;
     const goalForm = get('goal');
+    const planning = window.mnTrackPlanning?.({ get, money, range, date, readMoney, save, loadWeek });
 
     function show(screen) {
         errorBox.hidden = true;
@@ -71,7 +72,7 @@
         show('entry');
     }
 
-    async function save(url, method, data, day) {
+    async function save(url, method, data, day, destination) {
         if (pending) return;
         pending = true;
         errorBox.hidden = true;
@@ -79,7 +80,7 @@
         status.textContent = 'Сохраняем…';
         try {
             await request(url, method, data);
-            await loadWeek(day);
+            await loadWeek(day, destination);
         } catch (error) {
             errorBox.textContent = error instanceof TypeError || error instanceof SyntaxError
                 ? 'Не удалось подтвердить сохранение. Проверь подключение и обнови страницу.' : error.message;
@@ -256,6 +257,7 @@
         get('expenses').textContent = money(week.expenses);
         renderGoal();
         renderBreakdown();
+        if (planning && week.categories) planning.render(week);
         const rows = get('rows');
         rows.replaceChildren();
         get('tip').hidden = !week.entries.length;
@@ -287,7 +289,7 @@
         }
     }
 
-    async function loadWeek(day) {
+    async function loadWeek(day, destination) {
         requestedDate = day;
         pending = true;
         errorBox.hidden = true;
@@ -305,6 +307,7 @@
                 request(mnJournal.intro, 'POST').catch(() => { /* При следующем входе предложим снова. */ });
             } else {
                 show('week');
+                if (planning && destination) planning.focus(destination);
             }
         } catch (error) {
             errorBox.textContent = 'Не удалось загрузить записи. Проверь подключение или обнови страницу.';

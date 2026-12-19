@@ -56,6 +56,7 @@ defined( 'ABSPATH' ) || exit;
             <?php if ( $state['level'] < PLANNING ) : ?>
                 <p><?php echo 'unavailable' === $state['reason'] ? 'Не удалось проверить прогресс. Попробуй позже.' : 'Чтобы распределять расходы и составлять план, пройди тренажёр третьей темы первого модуля.'; ?></p>
             <?php else : ?>
+                <?php include __DIR__ . '/planning.php'; ?>
                 <section id="journal-breakdown">
                     <h3>Разбивка по категориям</h3>
                     <div id="journal-groups"></div>

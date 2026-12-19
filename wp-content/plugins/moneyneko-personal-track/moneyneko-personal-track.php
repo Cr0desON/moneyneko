@@ -14,6 +14,7 @@ require_once __DIR__ . '/includes/install.php';
 require_once __DIR__ . '/includes/access.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/goals.php';
+require_once __DIR__ . '/includes/planning.php';
 if ( is_admin() ) {
     require_once __DIR__ . '/includes/settings.php';
 }
@@ -68,10 +69,17 @@ add_action( 'wp_enqueue_scripts', function () {
     $link = navigation();
     if ( $link && ! $link['locked'] ) {
         wp_enqueue_style( 'mn-journal', plugins_url( 'assets/journal.css', __FILE__ ), array( 'mn-personal-track' ), filemtime( __DIR__ . '/assets/journal.css' ) );
-        wp_enqueue_script( 'mn-journal', plugins_url( 'assets/journal.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/journal.js' ), true );
+        $deps = array();
+        if ( access()['level'] >= PLANNING ) {
+            wp_enqueue_script( 'mn-planning', plugins_url( 'assets/planning.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/planning.js' ), true );
+            wp_enqueue_style( 'mn-planning', plugins_url( 'assets/planning.css', __FILE__ ), array( 'mn-journal' ), filemtime( __DIR__ . '/assets/planning.css' ) );
+            $deps[] = 'mn-planning';
+        }
+        wp_enqueue_script( 'mn-journal', plugins_url( 'assets/journal.js', __FILE__ ), $deps, filemtime( __DIR__ . '/assets/journal.js' ), true );
         wp_localize_script( 'mn-journal', 'mnJournal', array(
             'entries' => rest_url( API . '/transactions' ),
             'goal'    => rest_url( API . '/goal' ),
+            'plan'    => rest_url( API . '/plan' ),
             'intro'   => rest_url( API . '/intro' ),
             'nonce'   => wp_create_nonce( 'wp_rest' ),
         ) );

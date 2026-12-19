@@ -1,0 +1,93 @@
+'use strict';
+// Состояние плана относится только к выбранной неделе.
+window.mnTrackPlanning = function ({ get, money, range, date, readMoney, save, loadWeek }) {
+    let week;
+    let choices;
+    const rate = get('percent-cut');
+    const chosen = () => choices.filter(item => item.input.checked);
+    const formatPeriod = start => range(start, date(week.today).getUTCFullYear());
+
+    function renderChoices() {
+        choices = [];
+        const selected = week.plan?.items || [];
+        for (const key of ['optional', 'desired']) {
+            const group = get(key);
+            group.replaceChildren();
+            const expenses = week.entries.filter(item => item.category === key && item.kind === 'expense');
+            group.hidden = expenses.length === 0;
+            if (group.hidden) continue;
+            const title = document.createElement('strong');
+            title.textContent = key === 'optional' ? 'Убрать полностью' : 'Сократить частично';
+            group.append(title);
+            for (const item of expenses) {
+                const label = document.createElement('label');
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.checked = selected.some(old => old.id === Number(item.id) && old.category === key);
+                input.addEventListener('change', update);
+                const name = document.createElement('span');
+                name.textContent = item.title + ' · ' + item.occurred_on.slice(5).split('-').reverse().join('.');
+                const amount = document.createElement('b');
+                amount.textContent = money(item.amount);
+                label.append(input, name, amount);
+                group.append(label);
+                choices.push({ input, item });
+            }
+        }
+        rate.value = week.plan?.percent ?? 0;
+        get('rate').hidden = get('desired').hidden;
+        get('plan-empty').hidden = !!choices.length;
+        get('estimate').hidden = !choices.length;
+        update();
+    }
+
+    function update() {
+        const percent = Number(rate.value);
+        get('rate-label').value = percent + '%';
+        let reduction = 0;
+        let potential = 0;
+        for (const { input, item } of choices) {
+            const cut = item.category === 'optional' ? Number(item.amount) : Math.round(item.amount * percent / 100);
+            potential += cut;
+            if (input.checked) reduction += cut;
+        }
+        get('potential').textContent = money(potential);
+        get('reduction').textContent = money(reduction);
+        get('target').textContent = money(week.balance + reduction);
+        const plan = week.plan;
+        const saved = plan && plan.baseline === week.balance && plan.percent === percent
+            && plan.reduction === reduction && plan.items.length === chosen().length
+            && chosen().every(({ item }) => plan.items.some(old => old.id === Number(item.id)
+                && old.category === item.category && old.title === item.title && old.amount === Number(item.amount)));
+        get('draft-status').textContent = saved ? 'План сохранён' : (plan ? 'План изменился. Сохрани его ещё раз.' : '');
+    }
+
+    function savePlan() {
+        const data = {
+            start: week.start,
+            percent: Number(rate.value),
+            ids: chosen().map(({ item }) => Number(item.id)),
+            revision: week.plan?.revision
+        };
+        save(mnJournal.plan, 'PUT', data, week.start, 'plan');
+    }
+
+    rate.addEventListener('input', update);
+    get('save-plan').addEventListener('click', savePlan);
+
+    function render(data) {
+        week = data;
+        const next = date(week.start, 7).toISOString().slice(0, 10);
+        get('plan-when').textContent = 'По записям за ' + formatPeriod(week.start) + ' составь план на ' + formatPeriod(next) + '.';
+        renderChoices();
+    }
+
+    function focus(section) {
+        const node = get(section);
+        node.closest('details').open = true;
+        node.scrollIntoView({ block: 'start' });
+        node.focus({ preventScroll: true });
+    }
+
+    return { render, focus };
+};

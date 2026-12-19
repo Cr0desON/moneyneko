@@ -1,0 +1,127 @@
+<?php
+namespace MoneyNeko\Track;
+
+defined( 'ABSPATH' ) || exit;
+
+function plan_error( $message, $status = 400 ) {
+    return new \WP_Error( 'mn_track_plan', $message, array( 'status' => $status ) );
+}
+
+// Строка хранится по понедельнику исходной недели. Следующая неделя может
+// одновременно быть неделей применения этого плана и основой нового плана.
+function week_record( $start ) {
+    global $wpdb;
+    $row = $wpdb->get_row( $wpdb->prepare(
+        "SELECT id, plan_snapshot, result_snapshot FROM {$wpdb->prefix}mn_track_weeks
+         WHERE user_id = %d AND course_id = %d AND week_start = %s",
+        get_current_user_id(), access()['course'], $start->format( 'Y-m-d' )
+    ), ARRAY_A );
+    if ( $wpdb->last_error ) {
+        return storage_error();
+    }
+    if ( ! $row ) {
+        return null;
+    }
+    $row['plan'] = json_decode( $row['plan_snapshot'], true );
+    if ( ! is_array( $row['plan'] ) ) {
+        return storage_error();
+    }
+    return $row;
+}
+
+function schedule_for( $start, $week ) {
+    $record = week_record( $start );
+    if ( is_wp_error( $record ) ) {
+        return $record;
+    }
+    return array( 'plan' => $record['plan'] ?? null );
+}
+
+function plan_source( $body ) {
+    $start = parse_day( $body['start'] ?? null );
+    if ( ! $start || '1' !== $start->format( 'N' ) || ! parse_day( $start->modify( '+7 days' )->format( 'Y-m-d' ) ) ) {
+        return plan_error( 'Выбери неделю с понедельника.' );
+    }
+    return $start;
+}
+
+// Один процент применяется только к отмеченным желательным расходам.
+// Суммы в копейках, округление для каждой операции отдельно.
+function calculate_plan( $week, $ids, $percent ) {
+    $items = array();
+    $reduction = 0;
+    $potential = 0;
+    foreach ( $week['entries'] as $entry ) {
+        $category = $entry['category'];
+        if ( 'expense' !== $entry['kind'] || ! in_array( $category, array( 'optional', 'desired' ), true ) ) {
+            continue;
+        }
+        $amount = (int) $entry['amount'];
+        $cut = 'optional' === $category ? $amount : intdiv( $amount * $percent + 50, 100 );
+        $potential += $cut;
+        $id = (int) $entry['id'];
+        if ( in_array( $id, $ids, true ) ) {
+            $items[] = array( 'id' => $id, 'title' => $entry['title'], 'amount' => $amount, 'cut' => $cut, 'category' => $category );
+            $reduction += $cut;
+        }
+    }
+    if ( count( $ids ) !== count( $items ) ) {
+        return plan_error( 'Список расходов изменился. Обнови страницу и проверь выбранные записи.', 409 );
+    }
+    return array(
+        'revision'  => wp_generate_uuid4(),
+        'start'     => $week['start'],
+        'percent'   => $percent,
+        'items'     => $items,
+        'potential' => $potential,
+        'reduction' => $reduction,
+        'baseline'  => $week['balance'],
+        'target'    => $week['balance'] + $reduction,
+    );
+}
+
+function save_plan( $request ) {
+    global $wpdb;
+    if ( access()['level'] < PLANNING ) {
+        return plan_error( 'Сначала пройди тренажёр третьей темы.', 403 );
+    }
+    $body = $request->get_json_params();
+    $start = plan_source( $body );
+    if ( is_wp_error( $start ) ) {
+        return $start;
+    }
+    $ids = $body['ids'] ?? null;
+    $percent = $body['percent'] ?? null;
+    if ( ! is_int( $percent ) || $percent < 0 || $percent > 50 || ! is_array( $ids )
+        || array_diff( array_keys( $body ), array( 'start', 'ids', 'percent', 'revision' ) ) ) {
+        return plan_error( 'Выбери расходы и укажи сокращение от 0 до 50%.' );
+    }
+    $record = week_record( $start );
+    if ( is_wp_error( $record ) ) {
+        return $record;
+    }
+    if ( ( $record['plan']['revision'] ?? null ) !== ( $body['revision'] ?? null ) ) {
+        return plan_error( 'План уже изменён. Обнови страницу.', 409 );
+    }
+    $week = weekly_totals( $start );
+    if ( is_wp_error( $week ) ) {
+        return $week;
+    }
+    $plan = calculate_plan( $week, $ids, $percent );
+    if ( is_wp_error( $plan ) ) {
+        return $plan;
+    }
+    $table = $wpdb->prefix . 'mn_track_weeks';
+    $owner = array( 'user_id' => get_current_user_id(), 'course_id' => access()['course'], 'week_start' => $plan['start'] );
+    $data = array( 'plan_snapshot' => wp_json_encode( $plan ) );
+    if ( $record ) {
+        $where = $owner + array( 'id' => $record['id'], 'plan_snapshot' => $record['plan_snapshot'] );
+        $ok = $wpdb->update( $table, $data, $where );
+    } else {
+        $ok = $wpdb->insert( $table, $owner + $data );
+    }
+    if ( false === $ok ) {
+        return storage_error();
+    }
+    return $ok ? new \WP_REST_Response( null, 204 ) : plan_error( 'План уже изменён. Обнови страницу.', 409 );
+}

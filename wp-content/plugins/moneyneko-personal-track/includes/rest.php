@@ -24,6 +24,7 @@ add_action( 'rest_api_init', function () {
     foreach ( array(
         array( '/visit', 'POST', 'record_visit' ),
         array( '/goal', 'PUT', 'save_goal' ),
+        array( '/plan', 'PUT', 'save_plan' ),
         array( '/intro', 'POST', 'dismiss_intro' ),
         array( '/transactions', 'GET', 'read_week' ),
         array( '/transactions', 'POST', 'write_transaction' ),
@@ -80,6 +81,11 @@ function read_week( $request ) {
     $week['today'] = current_time( 'Y-m-d' );
     if ( access()['level'] >= PLANNING ) {
         $week['categories'] = expense_breakdown( $week );
+        $schedule = schedule_for( $start, $week );
+        if ( is_wp_error( $schedule ) ) {
+            return $schedule;
+        }
+        $week += $schedule;
     } else {
         foreach ( $week['entries'] as &$entry ) {
             unset( $entry['category'] );
