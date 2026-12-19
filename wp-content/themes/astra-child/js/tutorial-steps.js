@@ -195,7 +195,7 @@ window.mnTutorialSteps = {
             selector: ['#journal-application strong', '#journal-resume', '#journal-launch', '.journal-plan summary'],
             text: function () {
                 if (document.querySelector('#journal-application:not([hidden])')) {
-                    return 'На эту неделю уже есть план. Записывай все операции, даже если ты их не планировал. Так ты увидишь, насколько точным оказался прогноз.';
+                    return 'На эту неделю уже есть план. Записывай все операции, даже незапланированные, чтобы сравнить результат с прогнозом.';
                 }
                 if (document.querySelector('#journal-started:not([hidden])')) {
                     return 'План зафиксирован. Перейди к неделе применения и записывай фактические доходы и расходы.';

@@ -256,7 +256,9 @@
 
         tour = driverLib({
             steps: steps,
-            popoverClass: 'mn-tour-popover',
+            popoverClass: opts.parts ? 'mn-tour-popover mn-tour-track' : 'mn-tour-popover',
+            popoverOffset: opts.parts ? 16 : 10,
+            onHighlightStarted: opts.reveal,
             showProgress: steps.length > 1 && !opts.resumed, // после возврата считать «1 / 2» не имеет смысла
             progressText: '{{current}} / {{total}}',
             allowClose: false,                // выход только через «Пропустить» / «Закрыть»
@@ -345,6 +347,19 @@
             }
             startTour('track', replay, {
                 parts: parts,
+                // Driver.js проверяет окно целиком. Журнал прокручивается внутри
+                // панели, часть которой на телефоне занимает нижнее меню.
+                reveal: function (element) {
+                    if (!panel || !element) { return; }
+                    var bounds = panel.getBoundingClientRect();
+                    var nav = document.querySelector('.mn-game-sidebar-nav');
+                    var bottom = nav && getComputedStyle(nav).position === 'fixed'
+                        ? nav.getBoundingClientRect().top : bounds.bottom;
+                    var rect = element.getBoundingClientRect();
+                    if (rect.top < bounds.top + 12 || rect.bottom > bottom - 12) {
+                        panel.scrollTop += rect.top - bounds.top - 24;
+                    }
+                },
                 restore: function () {
                     if (plan) { plan.open = wasOpen; }
                     if (panel) { panel.scrollTop = position; }
