@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 /** Wrap the map and its neighboring sections in one shared navigation shell. */
 if ( ! function_exists( 'moneyneko_render_app_page' ) ) {
     function moneyneko_render_app_page( $active_page, $template_file, $template_vars = array() ) {
-        $allowed_pages = array( 'map', 'profile', 'leaderboard', 'cat-room' );
+        $allowed_pages = array( 'map', 'profile', 'leaderboard', 'cat-room', 'track' );
         if ( ! in_array( $active_page, $allowed_pages, true ) ) {
             return '';
         }

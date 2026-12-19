@@ -40,6 +40,29 @@ if ( $streak_last_two < 11 || $streak_last_two > 14 ) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 6-3 6 3 6-3v13l-6 3-6-3-6 3V7Z"/><path d="M9 4v13m6-10v13"/></svg>
             <span>Карта</span>
         </a>
+        <?php
+        $track = function_exists( 'MoneyNeko\Track\navigation' ) ? \MoneyNeko\Track\navigation() : null;
+        if ( $track ) :
+            $active = 'track' === $active_page;
+            $new = ! $active && $track['new'];
+            ?>
+            <a href="<?php echo esc_url( $track['url'] ); ?>"
+               class="mn-sidebar-link mn-track-link<?php echo $active ? ' is-active' : ''; ?><?php echo $track['locked'] ? ' is-locked' : ''; ?>"
+               id="mn-tour-track" <?php echo $active ? 'aria-current="page"' : ''; ?>>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="4" y="2.5" width="17" height="19" rx="2.5" fill="#ffdb72"/>
+                    <path d="M8 3v18M2 7h4M2 12h4M2 17h4M11 8h7M11 12h4"/>
+                </svg>
+                <span>Личный трек</span>
+                <?php if ( $track['locked'] ) : ?>
+                    <svg class="mn-track-lock" viewBox="0 0 20 20" role="img" aria-label="Пока закрыт">
+                        <rect x="3" y="8" width="14" height="10" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2m-4 4v2"/>
+                    </svg>
+                <?php elseif ( $new ) : ?>
+                    <span class="mn-track-new">Новое</span>
+                <?php endif; ?>
+            </a>
+        <?php endif; ?>
         <a href="<?php echo esc_url( home_url( '/profile/' ) ); ?>"
            class="mn-sidebar-link sketch-btn-profile<?php echo 'profile' === $active_page ? ' is-active' : ''; ?>"
            id="mn-tour-profile" <?php echo 'profile' === $active_page ? 'aria-current="page"' : ''; ?>>
@@ -60,7 +83,7 @@ if ( $streak_last_two < 11 || $streak_last_two > 14 ) {
         </a>
     </nav>
 
-    <?php if ( is_user_logged_in() ) : ?>
+    <?php if ( is_user_logged_in() && 'track' !== $active_page ) : ?>
         <button type="button" id="mn-tutorial-help" class="mn-tutorial-help" title="Показать обучение" aria-label="Показать обучение">?</button>
     <?php endif; ?>
 </aside>

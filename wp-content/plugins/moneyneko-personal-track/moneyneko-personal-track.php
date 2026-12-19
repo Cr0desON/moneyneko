@@ -46,9 +46,46 @@ add_action( 'template_redirect', function () {
     }
 }, 0 );
 
+function navigation() {
+    $id = page_id();
+    if ( ! $id || ! is_user_logged_in() ) {
+        return null;
+    }
+    $state = access();
+    return array(
+        'url'    => get_permalink( $id ),
+        'locked' => LOCKED === $state['level'],
+        'new'    => $state['level'] >= BASIC && ! get_user_meta( get_current_user_id(), '_mn_track_seen_' . $state['course'], true ),
+    );
+}
+
+add_action( 'wp_enqueue_scripts', function () {
+    if ( ! is_track_page() || ! is_user_logged_in() ) {
+        return;
+    }
+    $link = navigation();
+    if ( ! empty( $link['new'] ) ) {
+        wp_enqueue_script( 'mn-track-visit', plugins_url( 'assets/visit.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/visit.js' ), true );
+        wp_localize_script( 'mn-track-visit', 'mnTrackVisit', array(
+            'url'   => rest_url( API . '/visit' ),
+            'nonce' => wp_create_nonce( 'wp_rest' ),
+        ) );
+    }
+} );
+
 add_shortcode( 'mn_personal_track', function () {
     if ( ! is_user_logged_in() || ! is_track_page() || ! in_the_loop() || ! is_main_query() ) {
         return '';
     }
-    return '<p>Личный трек</p>';
+    if ( ! function_exists( 'moneyneko_render_app_page' ) ) {
+        return '<p>Личный трек временно недоступен.</p>';
+    }
+    return moneyneko_render_app_page( 'track', 'personal-track.php' );
+} );
+
+add_action( 'mn_render_personal_track', function () {
+    if ( is_track_page() && is_user_logged_in() ) {
+        $state = access();
+        include __DIR__ . '/templates/track.php';
+    }
 } );
