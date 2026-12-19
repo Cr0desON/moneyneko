@@ -63,6 +63,7 @@ add_action( 'wp_enqueue_scripts', function () {
     if ( ! is_track_page() || ! is_user_logged_in() ) {
         return;
     }
+    wp_enqueue_style( 'mn-personal-track', plugins_url( 'assets/track.css', __FILE__ ), array(), filemtime( __DIR__ . '/assets/track.css' ) );
     $link = navigation();
     if ( ! empty( $link['new'] ) ) {
         wp_enqueue_script( 'mn-track-visit', plugins_url( 'assets/visit.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/visit.js' ), true );
