@@ -61,6 +61,49 @@ defined( 'ABSPATH' ) || exit;
                 <div><dt>Факт</dt><dd id="journal-actual"></dd></div>
             </dl>
             <p id="journal-difference"></p>
+            <p id="journal-outdated" hidden>После подведения итогов суммы изменились. Проверь ответы и подведи итоги ещё раз.</p>
+            <form class="journal-form" id="journal-questionnaire" method="post" autocomplete="off" hidden>
+                <label>Сколько необязательных трат удалось убрать?
+                    <input type="number" name="removed" min="0" step="1" inputmode="numeric" required placeholder="0">
+                </label>
+                <label>Экономия по твоей оценке, ₽
+                    <input name="saved" inputmode="decimal" maxlength="22" required placeholder="0,00">
+                </label>
+                <label>Получилось жить по плану?
+                    <select name="followed" required>
+                        <option value="">Выбери ответ</option>
+                        <option value="yes">Да</option>
+                        <option value="no">Нет</option>
+                    </select>
+                </label>
+                <label id="journal-reason" hidden>Что помешало?
+                    <select name="reason" required disabled>
+                        <option value="">Выбери причину</option>
+                        <?php foreach ( REASONS as $key => $reason ) : ?>
+                            <option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $reason ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label id="journal-note" hidden>Что произошло?
+                    <input type="text" name="note" pattern=".*\S.*" maxlength="300" required disabled>
+                </label>
+                <div class="journal-actions">
+                    <button type="submit">Подвести итоги</button>
+                    <button type="button" class="journal-back" id="journal-cancel-review" hidden>Отмена</button>
+                </div>
+            </form>
+            <div id="journal-result" hidden>
+                <p id="journal-answers"></p>
+                <p>Твоя оценка экономии может отличаться от изменения остатка. На остаток влияют все доходы и расходы.</p>
+                <div class="journal-task">
+                    <strong>Следующее задание</strong>
+                    <p id="journal-task"></p>
+                </div>
+                <div class="journal-actions">
+                    <button type="button" id="journal-repeat">Составить новый план</button>
+                    <button type="button" class="journal-back" id="journal-edit-review">Изменить ответы</button>
+                </div>
+            </div>
         </div>
     <?php endif; ?>
 </section>

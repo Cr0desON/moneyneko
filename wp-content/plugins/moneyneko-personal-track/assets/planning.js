@@ -1,6 +1,6 @@
 'use strict';
 // Состояние плана относится только к выбранной неделе.
-window.mnTrackPlanning = function ({ get, money, range, date, readMoney, save, loadWeek }) {
+window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney, save, loadWeek }) {
     let week;
     let choices;
     let target;
@@ -102,6 +102,69 @@ window.mnTrackPlanning = function ({ get, money, range, date, readMoney, save, l
         return 'На ' + money(Math.abs(amount)) + (amount > 0 ? ' выше ' : ' ниже ') + reference;
     }
 
+    const form = get('questionnaire');
+    function reasonFields() {
+        const fields = form.elements;
+        const no = fields.followed.value === 'no';
+        const custom = no && fields.reason.value === 'other';
+        get('reason').hidden = fields.reason.disabled = !no;
+        get('note').hidden = fields.note.disabled = !custom;
+    }
+
+    function renderReview(editing = false) {
+        const { result, changed } = week.application;
+        const answers = result?.answers;
+        const done = !!result && !changed && !editing;
+        const fields = form.elements;
+        get('outdated').hidden = !changed;
+        get('result').hidden = !done;
+        form.hidden = done || !week.entries.length;
+        get('cancel-review').hidden = !editing;
+        fields.removed.value = answers?.removed ?? '';
+        fields.saved.value = answers ? rubles(answers.saved) : '';
+        fields.saved.setCustomValidity('');
+        fields.followed.value = answers ? (answers.followed ? 'yes' : 'no') : '';
+        fields.reason.value = answers?.reason || '';
+        fields.note.value = answers?.note || '';
+        reasonFields();
+        if (done) {
+            const reason = answers.note || fields.reason.selectedOptions[0].textContent;
+            const verdict = answers.followed ? 'План удалось соблюдать.'
+                : 'Соблюдать план не получилось. ' + (answers.note ? '«' + reason + '»' : reason) + '.';
+            get('answers').textContent = 'Убрано необязательных трат — ' + answers.removed +
+                '. Экономия по твоей оценке — ' + money(answers.saved) + '. ' + verdict;
+            get('task').textContent = result.task;
+            get('repeat').textContent = week.plan?.started ? 'К следующей неделе' : 'Составить новый план';
+        }
+    }
+
+    form?.addEventListener('change', reasonFields);
+    form?.addEventListener('submit', event => {
+        event.preventDefault();
+        const fields = form.elements;
+        const saved = readMoney(fields.saved, true);
+        if (saved === null) return;
+        const { result, plan } = week.application;
+        const answers = {
+            start: plan.start,
+            revision: result?.revision || plan.revision,
+            income: week.income,
+            expenses: week.expenses,
+            removed: fields.removed.valueAsNumber,
+            saved,
+            followed: fields.followed.value === 'yes',
+            reason: fields.reason.disabled ? '' : fields.reason.value,
+            note: fields.note.disabled ? '' : fields.note.value
+        };
+        save(mnJournal.review, 'PUT', answers, week.start, 'review');
+    });
+    get('edit-review')?.addEventListener('click', () => {
+        renderReview(true);
+        form.elements.removed.focus();
+    });
+    get('cancel-review')?.addEventListener('click', () => renderReview());
+    get('repeat')?.addEventListener('click', () => week.plan?.started ? loadWeek(next) : focus('plan'));
+
     function renderApplication() {
         if (!get('application')) return;
         const application = week.application;
@@ -110,7 +173,9 @@ window.mnTrackPlanning = function ({ get, money, range, date, readMoney, save, l
         get('application').hidden = !application;
         if (!application) return;
         const { plan, comparison } = application;
-        get('reminder').textContent = 'Плановый остаток — ' + money(plan.target) + '. Записывай все операции, даже незапланированные.';
+        const done = application.result && !application.changed;
+        get('reminder').textContent = done ? 'Итоги подведены. Посмотри следующее задание.'
+            : 'Плановый остаток — ' + money(plan.target) + '. Записывай все операции, даже незапланированные.';
         get('review-period').textContent = 'Сравниваем остаток за ' + formatPeriod(week.start) + ' с планом по записям за ' + formatPeriod(plan.start) + '.';
         changes(get('changes'), plan);
         get('prior').textContent = money(plan.baseline);
@@ -119,6 +184,7 @@ window.mnTrackPlanning = function ({ get, money, range, date, readMoney, save, l
         get('difference').textContent = week.entries.length
             ? compare(comparison.vs_plan, 'плана') + '. ' + compare(comparison.vs_prior, 'остатка прошлой недели') + '.'
             : 'Добавь фактические доходы и расходы через «＋ Добавить».';
+        renderReview();
     }
 
     function render(data) {

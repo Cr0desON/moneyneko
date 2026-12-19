@@ -26,6 +26,10 @@ function week_record( $start ) {
     if ( ! is_array( $row['plan'] ) ) {
         return storage_error();
     }
+    $row['result'] = $row['result_snapshot'] ? json_decode( $row['result_snapshot'], true ) : null;
+    if ( $row['result_snapshot'] && ! is_array( $row['result'] ) ) {
+        return storage_error();
+    }
     return $row;
 }
 
@@ -47,6 +51,9 @@ function schedule_for( $start, $week ) {
         $schedule['application'] = array(
             'plan'       => $previous['plan'],
             'comparison' => compare_week( $previous['plan'], $week ),
+            'result'     => $previous['result'],
+            'changed'    => $previous['result'] && ( $previous['result']['income'] !== $week['income']
+                || $previous['result']['expenses'] !== $week['expenses'] ),
         );
     }
     return $schedule;

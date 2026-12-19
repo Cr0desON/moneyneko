@@ -25,6 +25,7 @@ add_action( 'rest_api_init', function () {
         array( '/visit', 'POST', 'record_visit' ),
         array( '/goal', 'PUT', 'save_goal' ),
         array( '/plan', 'PUT', 'save_plan' ),
+        array( '/review', 'PUT', 'save_review' ),
         array( '/intro', 'POST', 'dismiss_intro' ),
         array( '/transactions', 'GET', 'read_week' ),
         array( '/transactions', 'POST', 'write_transaction' ),

@@ -15,7 +15,7 @@
     let editing;
     let introShown = false;
     const goalForm = get('goal');
-    const planning = window.mnTrackPlanning?.({ get, money, range, date, readMoney, save, loadWeek });
+    const planning = window.mnTrackPlanning?.({ get, money, rubles, range, date, readMoney, save, loadWeek });
 
     function show(screen) {
         errorBox.hidden = true;

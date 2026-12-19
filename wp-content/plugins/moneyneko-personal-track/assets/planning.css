@@ -52,6 +52,18 @@
 .mn-journal .journal-figures dt { font-size: 15px; font-weight: 400; }
 .mn-journal .journal-figures dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
 .mn-journal .journal-plan .journal-actions { margin-top: 18px; }
+.mn-journal .journal-actions .journal-back { margin-bottom: 0; }
+.mn-journal #journal-note { grid-column: 1 / -1; }
+.mn-journal #journal-questionnaire label { display: flex; flex-direction: column; justify-content: space-between; }
+.mn-journal #journal-questionnaire .journal-actions { margin-top: 0; }
+.mn-journal #journal-outdated, .mn-journal .journal-task {
+    background: #fff3d4;
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin: 16px 0;
+}
+.mn-journal .journal-task p { margin-bottom: 0; }
+.mn-journal #journal-difference { font-weight: 700; color: #295840; }
 .mn-journal #journal-draft-status { color: #385f50; font-size: 15px; }
 @container (max-width: 565px) {
     .mn-journal .journal-figures { grid-template-columns: 1fr; gap: 8px; padding: 12px; }
