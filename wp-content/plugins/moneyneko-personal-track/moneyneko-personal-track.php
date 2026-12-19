@@ -16,6 +16,7 @@ require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/goals.php';
 require_once __DIR__ . '/includes/planning.php';
 require_once __DIR__ . '/includes/review.php';
+require_once __DIR__ . '/includes/notifications.php';
 if ( is_admin() ) {
     require_once __DIR__ . '/includes/settings.php';
 }

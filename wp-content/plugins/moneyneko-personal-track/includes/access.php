@@ -62,8 +62,12 @@ function resolve_steps( $items, $bindings ) {
 }
 
 function access() {
+    return access_for_user( get_current_user_id() );
+}
+
+// В WP-Cron нет авторизованного студента. Проверяем его прогресс без смены сессии.
+function access_for_user( int $user ) {
     static $cache = array();
-    $user = get_current_user_id();
     $course = course_id();
     $key = get_current_blog_id() . ':' . $course . ':' . $user;
     if ( isset( $cache[ $key ] ) ) {
