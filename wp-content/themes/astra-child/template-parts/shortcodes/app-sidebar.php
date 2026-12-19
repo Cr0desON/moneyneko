@@ -50,7 +50,7 @@ if ( $streak_last_two < 11 || $streak_last_two > 14 ) {
                class="mn-sidebar-link mn-track-link<?php echo $active ? ' is-active' : ''; ?><?php echo $track['locked'] ? ' is-locked' : ''; ?>"
                id="mn-tour-track" <?php echo $active ? 'aria-current="page"' : ''; ?>>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="4" y="2.5" width="17" height="19" rx="2.5" fill="#ffdb72"/>
+                    <rect x="4" y="2.5" width="17" height="19" rx="2.5"/>
                     <path d="M8 3v18M2 7h4M2 12h4M2 17h4M11 8h7M11 12h4"/>
                 </svg>
                 <span>Личный трек</span>
