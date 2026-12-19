@@ -18,6 +18,8 @@ function can_access( $request ) {
 add_action( 'rest_api_init', function () {
     foreach ( array(
         array( '/visit', 'POST', 'record_visit' ),
+        array( '/goal', 'PUT', 'save_goal' ),
+        array( '/intro', 'POST', 'dismiss_intro' ),
         array( '/transactions', 'GET', 'read_week' ),
         array( '/transactions', 'POST', 'write_transaction' ),
         array( '/transactions/(?P<id>[1-9]\d*)', 'PUT,DELETE', 'write_transaction' ),
@@ -80,7 +82,13 @@ function read_week( $request ) {
             $expenses += (int) $row['amount'];
         }
     }
+    $goal = current_goal();
+    if ( is_wp_error( $goal ) ) {
+        return $goal;
+    }
     return array(
+        'goal'     => $goal,
+        'intro'    => ! $goal && ! get_user_meta( get_current_user_id(), '_mn_track_intro_' . access()['course'], true ),
         'start'    => $start->format( 'Y-m-d' ),
         'end'      => $end->format( 'Y-m-d' ),
         'today'    => current_time( 'Y-m-d' ),

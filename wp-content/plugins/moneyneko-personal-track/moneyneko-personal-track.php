@@ -13,6 +13,7 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/includes/install.php';
 require_once __DIR__ . '/includes/access.php';
 require_once __DIR__ . '/includes/rest.php';
+require_once __DIR__ . '/includes/goals.php';
 if ( is_admin() ) {
     require_once __DIR__ . '/includes/settings.php';
 }
