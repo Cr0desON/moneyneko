@@ -123,9 +123,11 @@
         const months = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
             'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
         const same = first.getUTCMonth() === last.getUTCMonth();
-        const from = first.getUTCDate() + (same ? '' : ' ' + months[first.getUTCMonth()]);
+        const from = first.getUTCDate() + (same ? '' : ' ' + months[first.getUTCMonth()])
+            + (first.getUTCFullYear() !== last.getUTCFullYear() ? ' ' + first.getUTCFullYear() : '');
         const to = last.getUTCDate() + ' ' + months[last.getUTCMonth()];
-        return from + (same ? '–' : ' – ') + to + (last.getUTCFullYear() === year ? '' : ' ' + last.getUTCFullYear());
+        const showYear = last.getUTCFullYear() !== year || first.getUTCFullYear() !== year;
+        return from + (same ? '–' : ' – ') + to + (showYear ? ' ' + last.getUTCFullYear() : '');
     }
 
     function weeksLabel(n) {
@@ -135,13 +137,13 @@
     }
 
     function describeForecast(forecast) {
-        if (forecast.status === 'reached') return 'Цель достигнута! Ты накопил нужную сумму.';
+        if (forecast.status === 'reached') return 'Цель достигнута! Вся сумма уже отложена.';
         if (forecast.status === 'empty') return 'Добавь доходы и расходы за этот месяц, чтобы узнать срок накопления.';
         const source = forecast.source === 'weeks' ? 'за последние четыре полные недели' : 'за текущий месяц';
         if (forecast.status === 'shortfall') {
             return 'По записям ' + source + ' свободных денег не остаётся. Чтобы накопить на цель, доходы должны превышать расходы.';
         }
-        let text = 'До цели примерно ' + weeksLabel(forecast.weeks) + ' по записям ' + source + '.';
+        let text = 'До цели примерно ' + weeksLabel(forecast.weeks) + '. Расчёт по записям ' + source + '.';
         if (forecast.change) {
             const direction = forecast.change < 0 ? 'короче' : 'дольше';
             text += ' По сравнению с прогнозом за месяц срок стал ' + direction + ' на ' + Math.abs(forecast.change) + ' нед.';
@@ -220,6 +222,7 @@
             period.add(new Option(range(start, year), start));
         }
         period.value = week.start;
+        period.classList.toggle('is-long', period.selectedOptions[0].text.length > 14);
         get('total').textContent = money(week.balance);
         get('income').textContent = money(week.income);
         get('expenses').textContent = money(week.expenses);

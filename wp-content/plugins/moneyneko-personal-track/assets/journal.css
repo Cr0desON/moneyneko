@@ -232,6 +232,7 @@
     .mn-journal .journal-head svg { width: 38px; height: 38px; }
     .mn-journal .journal-balance { padding: 12px; gap: 7px; }
     .mn-journal #journal-period { font-size: 14px; padding: 8px 6px; max-width: 155px; }
+    .mn-journal #journal-period.is-long { grid-column: 1 / -1; width: 100%; max-width: none; }
     .mn-journal .journal-totals { font-size: 13px; gap: 4px 12px; }
     .mn-journal .journal-heading { margin-top: 20px; }
     .mn-journal button { padding: 9px 10px; font-size: 15px; }

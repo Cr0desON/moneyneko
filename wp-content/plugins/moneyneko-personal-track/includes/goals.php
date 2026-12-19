@@ -50,7 +50,7 @@ function current_goal() {
     $goal['target'] = (int) $goal['target'];
     $goal['saved'] = (int) $goal['saved'];
     $remaining = max( 0, $goal['target'] - $goal['saved'] );
-    $goal['percent'] = (int) floor( 100 * min( 1, $goal['saved'] / $goal['target'] ) );
+    $goal['percent'] = intdiv( 100 * min( $goal['saved'], $goal['target'] ), $goal['target'] );
     if ( ! $remaining ) {
         $goal['forecast'] = array( 'status' => 'reached' );
         return $goal;
