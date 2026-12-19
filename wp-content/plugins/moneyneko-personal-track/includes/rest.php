@@ -4,6 +4,11 @@ namespace MoneyNeko\Track;
 defined( 'ABSPATH' ) || exit;
 
 const API = 'moneyneko-track/v1';
+const CATEGORIES = array(
+    'required' => 'Обязательные',
+    'desired'  => 'Желательные',
+    'optional' => 'Необязательные',
+);
 
 function can_access( $request ) {
     if ( ! is_user_logged_in() || ! wp_verify_nonce( $request->get_header( 'X-WP-Nonce' ) ?? '', 'wp_rest' ) ) {
@@ -57,12 +62,54 @@ function storage_error() {
 }
 
 function read_week( $request ) {
-    global $wpdb;
     $day = parse_day( $request->get_param( 'date' ) ?? current_time( 'Y-m-d' ) );
     if ( ! $day ) {
         return new \WP_Error( 'mn_track_date', 'Проверьте дату.', array( 'status' => 400 ) );
     }
     $start = $day->modify( 'monday this week' );
+    $week = weekly_totals( $start );
+    if ( is_wp_error( $week ) ) {
+        return $week;
+    }
+    $goal = current_goal();
+    if ( is_wp_error( $goal ) ) {
+        return $goal;
+    }
+    $week['goal'] = $goal;
+    $week['intro'] = ! $goal && ! get_user_meta( get_current_user_id(), '_mn_track_intro_' . access()['course'], true );
+    $week['today'] = current_time( 'Y-m-d' );
+    if ( access()['level'] >= PLANNING ) {
+        $week['categories'] = expense_breakdown( $week );
+    } else {
+        foreach ( $week['entries'] as &$entry ) {
+            unset( $entry['category'] );
+        }
+        unset( $entry );
+    }
+    return $week;
+}
+
+function expense_breakdown( $week ) {
+    $groups = CATEGORIES + array( 'other' => 'Без категории' );
+    $totals = array_fill_keys( array_keys( $groups ), 0 );
+    foreach ( $week['entries'] as $entry ) {
+        if ( 'expense' === $entry['kind'] ) {
+            $totals[ $entry['category'] ?: 'other' ] += (int) $entry['amount'];
+        }
+    }
+    $summary = array();
+    foreach ( $groups as $key => $label ) {
+        $summary[ $key ] = array(
+            'label'  => $label,
+            'amount' => $totals[ $key ],
+            'share'  => $week['expenses'] ? round( 100 * $totals[ $key ] / $week['expenses'], 1 ) : 0,
+        );
+    }
+    return $summary;
+}
+
+function weekly_totals( $start ) {
+    global $wpdb;
     $end = $start->modify( '+6 days' );
     $rows = $wpdb->get_results( $wpdb->prepare(
         "SELECT id, occurred_on, kind, title, amount, category FROM {$wpdb->prefix}mn_track_transactions
@@ -82,16 +129,9 @@ function read_week( $request ) {
             $expenses += (int) $row['amount'];
         }
     }
-    $goal = current_goal();
-    if ( is_wp_error( $goal ) ) {
-        return $goal;
-    }
     return array(
-        'goal'     => $goal,
-        'intro'    => ! $goal && ! get_user_meta( get_current_user_id(), '_mn_track_intro_' . access()['course'], true ),
         'start'    => $start->format( 'Y-m-d' ),
         'end'      => $end->format( 'Y-m-d' ),
-        'today'    => current_time( 'Y-m-d' ),
         'entries'  => $rows,
         'income'   => $income,
         'expenses' => $expenses,
@@ -125,10 +165,15 @@ function write_transaction( $request ) {
     $amount = $body['amount'] ?? null;
     $kind = $body['kind'] ?? null;
     $day = parse_day( $body['occurred_on'] ?? null );
+    $category = $body['category'] ?? '';
+    if ( '' !== $category && access()['level'] < PLANNING ) {
+        return new \WP_Error( 'mn_track_category_locked', 'Сначала пройди тренажёр третьей темы.', array( 'status' => 403 ) );
+    }
     if ( ! $day || '' === $title || mb_strlen( $title, 'UTF-8' ) > 150
+        || ( '' !== $category && ( 'expense' !== $kind || ! is_string( $category ) || ! isset( CATEGORIES[ $category ] ) ) )
         || ! in_array( $kind, array( 'income', 'expense' ), true )
         || ! is_int( $amount ) || $amount <= 0 || $amount > 9007199254740991
-        || array_diff( array_keys( $body ), array( 'title', 'amount', 'kind', 'occurred_on' ) ) ) {
+        || array_diff( array_keys( $body ), array( 'title', 'amount', 'kind', 'occurred_on', 'category' ) ) ) {
         return new \WP_Error( 'mn_track_fields', 'Проверьте название, дату, вид операции и сумму в копейках.', array( 'status' => 400 ) );
     }
     $data = array(
@@ -137,6 +182,9 @@ function write_transaction( $request ) {
         'kind'        => $kind,
         'occurred_on' => $day->format( 'Y-m-d' ),
     );
+    if ( 'income' === $kind || ( isset( $body['category'] ) && access()['level'] >= PLANNING ) ) {
+        $data['category'] = $category ?: null;
+    }
     if ( 'POST' === $method ) {
         if ( ! $wpdb->insert( $table, $owner + $data ) ) {
             return storage_error();

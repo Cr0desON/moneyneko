@@ -53,11 +53,14 @@ defined( 'ABSPATH' ) || exit;
         <p id="journal-tip" hidden>Нажми на запись, чтобы изменить или удалить её.</p>
         <details class="journal-plan">
             <summary>План и итоги</summary>
-            <?php if ( 'unavailable' === $state['reason'] ) : ?>
-                <p>Не удалось проверить прогресс. Попробуй позже.</p>
+            <?php if ( $state['level'] < PLANNING ) : ?>
+                <p><?php echo 'unavailable' === $state['reason'] ? 'Не удалось проверить прогресс. Попробуй позже.' : 'Чтобы распределять расходы и составлять план, пройди тренажёр третьей темы первого модуля.'; ?></p>
             <?php else : ?>
-                <p><strong>Категории и план недели.</strong> <?php echo $state['level'] >= PLANNING ? 'Условие выполнено.' : 'Пройди тренажёр третьей темы первого модуля.'; ?></p>
-                <p><strong>Неделя применения и итоги.</strong> <?php echo $state['level'] >= APPLICATION ? 'Условие выполнено.' : 'Сдай тест первого модуля.'; ?></p>
+                <section id="journal-breakdown">
+                    <h3>Разбивка по категориям</h3>
+                    <div id="journal-groups"></div>
+                    <p id="journal-unassigned" hidden>Чтобы распределить старые расходы, нажми на запись в таблице и выбери категорию.</p>
+                </section>
             <?php endif; ?>
         </details>
     </div>
@@ -80,6 +83,16 @@ defined( 'ABSPATH' ) || exit;
             <label>Дата
                 <input name="occurred_on" type="date" min="1000-01-01" max="9999-12-31" required>
             </label>
+            <?php if ( $state['level'] >= PLANNING ) : ?>
+                <label id="journal-category">Категория расхода
+                    <select name="category">
+                        <option value="">Без категории</option>
+                        <?php foreach ( CATEGORIES as $key => $label ) : ?>
+                            <option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
             <div class="journal-actions">
                 <button type="submit">Сохранить</button>
                 <button type="button" id="journal-delete" hidden>Удалить запись</button>

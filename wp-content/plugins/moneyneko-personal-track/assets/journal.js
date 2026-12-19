@@ -47,6 +47,10 @@
 
     function describeOperation() {
         const income = operation.elements.kind.value === 'income';
+        if (operation.elements.category) {
+            get('category').hidden = income;
+            operation.elements.category.disabled = income;
+        }
         get('title-label').textContent = income ? 'Источник дохода' : 'Название расхода';
         operation.elements.title.placeholder = income ? 'Например, стипендия' : 'Например, продукты';
     }
@@ -56,6 +60,7 @@
         const fields = operation.elements;
         const thisWeek = week.today >= week.start && week.today <= week.end;
         fields.kind.value = entry ? entry.kind : 'expense';
+        if (fields.category) fields.category.value = entry?.category || '';
         fields.title.value = entry ? entry.title : '';
         fields.amount.setCustomValidity('');
         fields.amount.value = entry ? rubles(entry.amount) : '';
@@ -211,6 +216,29 @@
         return result;
     }
 
+    function renderBreakdown() {
+        if (!get('groups') || !week.categories) return;
+        const groups = get('groups');
+        groups.replaceChildren();
+        get('unassigned').hidden = !week.categories.other.amount;
+        if (!week.expenses) {
+            groups.textContent = 'За эту неделю расходов нет.';
+            return;
+        }
+        for (const [key, group] of Object.entries(week.categories)) {
+            if (key === 'other' && !group.amount) continue;
+            const line = document.createElement('div');
+            const amount = document.createElement('strong');
+            amount.textContent = money(group.amount) + ' · ' + group.share.toLocaleString('ru-RU') + '%';
+            const bar = document.createElement('progress');
+            bar.max = 100;
+            bar.value = group.share;
+            bar.setAttribute('aria-label', group.label);
+            line.append(group.label, amount, bar);
+            groups.append(line);
+        }
+    }
+
     function renderWeek() {
         const year = date(week.today).getUTCFullYear();
         period.replaceChildren();
@@ -227,6 +255,7 @@
         get('income').textContent = money(week.income);
         get('expenses').textContent = money(week.expenses);
         renderGoal();
+        renderBreakdown();
         const rows = get('rows');
         rows.replaceChildren();
         get('tip').hidden = !week.entries.length;
@@ -250,7 +279,8 @@
             when.dateTime = entry.occurred_on;
             when.textContent = dates.format(date(entry.occurred_on));
             name.append(when);
-            row.insertCell().textContent = income ? 'Доход' : 'Расход';
+            const group = week.categories?.[entry.category || 'other'];
+            row.insertCell().textContent = income ? 'Доход' : (group?.label || 'Расход');
             const amount = row.insertCell();
             amount.textContent = (income ? '+ ' : '− ') + money(entry.amount);
             if (income) amount.className = 'journal-positive';
