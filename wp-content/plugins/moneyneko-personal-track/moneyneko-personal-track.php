@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MoneyNeko — Личный трек
  * Description: Личный финансовый трек студента с доступом по прогрессу Tutor LMS.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires PHP: 7.4
  */
 
@@ -18,11 +18,13 @@ require_once __DIR__ . '/includes/planning.php';
 require_once __DIR__ . '/includes/review.php';
 require_once __DIR__ . '/includes/notifications.php';
 require_once __DIR__ . '/includes/onesignal.php';
+require_once __DIR__ . '/includes/reminder-schedule.php';
 if ( is_admin() ) {
     require_once __DIR__ . '/includes/settings.php';
 }
 
 register_activation_hook( __FILE__, __NAMESPACE__ . '\activate' );
+register_deactivation_hook( __FILE__, __NAMESPACE__ . '\clear_reminders' );
 add_action( 'plugins_loaded', __NAMESPACE__ . '\maybe_upgrade' );
 
 function page_id() {
