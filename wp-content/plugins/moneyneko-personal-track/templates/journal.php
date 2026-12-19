@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
     <div id="journal-status" role="status">Загружаем записи…</div>
     <div id="journal-error" role="alert" hidden></div>
     <button type="button" id="journal-retry" hidden>Попробовать ещё раз</button>
-    <div id="journal-week" hidden>
+    <div id="journal-week" data-screen hidden>
         <div class="journal-balance">
             <label for="journal-period">Остаток за неделю</label>
             <select id="journal-period" aria-label="Выбери неделю"></select>
@@ -32,11 +32,13 @@ defined( 'ABSPATH' ) || exit;
         </div>
         <div class="journal-heading">
             <h2>Записи за неделю</h2>
+            <button type="button" id="journal-add">＋ Добавить</button>
         </div>
         <table class="journal-table" aria-label="Доходы и расходы за неделю">
             <thead><tr><th scope="col">Операция</th><th scope="col">Категория</th><th scope="col">Сумма</th></tr></thead>
             <tbody id="journal-rows"></tbody>
         </table>
+        <p id="journal-tip" hidden>Нажми на запись, чтобы изменить или удалить её.</p>
         <details class="journal-plan">
             <summary>План и итоги</summary>
             <?php if ( 'unavailable' === $state['reason'] ) : ?>
@@ -46,5 +48,30 @@ defined( 'ABSPATH' ) || exit;
                 <p><strong>Неделя применения и итоги.</strong> <?php echo $state['level'] >= APPLICATION ? 'Условие выполнено.' : 'Сдай тест первого модуля.'; ?></p>
             <?php endif; ?>
         </details>
+    </div>
+    <div id="journal-entry" data-screen hidden>
+        <button type="button" class="journal-back" data-back>← В личный трек</button>
+        <h2 id="journal-entry-heading" tabindex="-1">Новая операция</h2>
+        <form id="journal-operation" class="journal-form" method="post" autocomplete="off">
+            <label>Вид операции
+                <select name="kind">
+                    <option value="expense">Расход</option>
+                    <option value="income">Доход</option>
+                </select>
+            </label>
+            <label><span id="journal-title-label">Название расхода</span>
+                <input name="title" type="text" required maxlength="150" pattern=".*\S.*">
+            </label>
+            <label>Сумма, ₽
+                <input name="amount" inputmode="decimal" placeholder="0,00" required maxlength="22">
+            </label>
+            <label>Дата
+                <input name="occurred_on" type="date" min="1000-01-01" max="9999-12-31" required>
+            </label>
+            <div class="journal-actions">
+                <button type="submit">Сохранить</button>
+                <button type="button" id="journal-delete" hidden>Удалить запись</button>
+            </div>
+        </form>
     </div>
 </section>

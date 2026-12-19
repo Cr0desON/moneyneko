@@ -63,6 +63,7 @@
 }
 .mn-journal .journal-balance label { color: #415a43; font-weight: 700; }
 .mn-journal #journal-period {
+    field-sizing: content;
     width: auto;
     max-width: 100%;
     height: auto;
@@ -87,7 +88,11 @@
     table-layout: fixed;
     width: 100%;
     border-collapse: collapse;
-    margin: 0 0 18px;
+    /* Тема задаёт оформление всех таблиц в .entry-content с !important. */
+    margin: 0 0 18px !important;
+    border: 1px solid #bbc6c8 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
     color: var(--ink);
     line-height: 1.28;
 }
@@ -98,7 +103,8 @@
     text-align: left;
     overflow-wrap: anywhere;
 }
-.mn-journal .journal-table th { background: #e6f0f7; font-size: 16px; }
+.mn-journal .journal-table thead { border-bottom: 1px solid #bbc6c8 !important; }
+.mn-journal .journal-table th { color: var(--ink); background: #e6f0f7; font-size: 16px; }
 .mn-journal .journal-table th:first-child { width: 45%; }
 .mn-journal .journal-table th:last-child { width: 25%; }
 .mn-journal .journal-table :is(td,th):last-child { text-align: right; font-weight: 700; }
@@ -108,14 +114,65 @@
 .mn-journal .journal-table td.journal-empty { padding: 32px 10px; text-align: center; color: #556772; font-weight: 400; }
 .mn-journal .journal-plan summary { color: #385f50; font-weight: 700; cursor: pointer; padding: 7px 0; }
 .mn-journal .journal-plan p { margin: 8px 0; font-size: 15px; }
+.mn-journal button.journal-back, .mn-journal .journal-table button, .mn-journal #journal-delete {
+    display: block;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+    color: #355f54;
+    text-align: left;
+}
+.mn-journal button.journal-back { margin-bottom: 12px; }
+.mn-journal #journal-delete { color: #9c3837; }
+.mn-journal .journal-table button {
+    font: inherit;
+    color: var(--ink);
+    min-height: 0;
+    width: 100%;
+    overflow-wrap: anywhere;
+}
+.mn-journal tbody tr:has(button) { cursor: pointer; }
+.mn-journal tbody tr:has(button):is(:hover,:focus-within) { background: #ecf1e7; }
+.mn-journal #journal-tip { color: #556772; margin: -7px 0 12px; font-size: 14px; }
+.mn-journal .journal-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin: 24px 0 2px;
+}
+.mn-journal .journal-form label { display: block; min-width: 0; font-weight: 700; }
+.mn-journal .journal-form :is(input, select) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    margin: 7px 0 0;
+    padding: 8px 12px;
+    border: 1px solid #99a9b0;
+    border-radius: 6px;
+    background-color: #fff;
+    color: var(--ink);
+    font: 400 16px/1.3 'Balsamiq Sans', sans-serif;
+    box-sizing: border-box;
+}
+.mn-journal .journal-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+}
+.mn-journal #journal-add { flex: none; }
 @media (max-width: 700px) {
     .mn-track.mn-journal { padding: 18px 12px; }
 }
 @container (max-width: 510px) {
+    .mn-journal .journal-form { grid-template-columns: 1fr; gap: 15px; }
     .mn-journal .journal-head { margin: 0 0 12px; }
     .mn-journal .journal-head svg { width: 38px; height: 38px; }
-    .mn-journal .journal-balance { padding: 12px; gap: 7px; grid-template-columns: 1fr minmax(0, auto); }
-    .mn-journal #journal-period { font-size: 14px; padding: 8px 20px 8px 6px; max-width: 155px; }
+    .mn-journal .journal-balance { padding: 12px; gap: 7px; }
+    .mn-journal #journal-period { font-size: 14px; padding: 8px 6px; max-width: 155px; }
     .mn-journal .journal-totals { font-size: 13px; gap: 4px 12px; }
     .mn-journal .journal-heading { margin-top: 20px; }
     .mn-journal button { padding: 9px 10px; font-size: 15px; }
