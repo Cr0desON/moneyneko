@@ -187,10 +187,25 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         renderReview();
     }
 
+    function updateWindow() {
+        const canPlan = next <= week.window.next;
+        get('plan').hidden = !canPlan;
+        get('plan-later').hidden = canPlan;
+        if (get('previous')) {
+            const first = week.start === week.window.first;
+            get('previous').hidden = first;
+            get('no-plan').querySelector('p').textContent = first
+                ? 'Начни с плана на следующую неделю. Итоги появятся после перехода к ней.'
+                : 'На эту неделю нет плана. Его можно составить по записям предыдущей недели.';
+            get('repeat').hidden = !canPlan;
+        }
+    }
+
     function render(data) {
         week = data;
         next = date(week.start, 7).toISOString().slice(0, 10);
         const started = !!week.plan?.started;
+        updateWindow();
         get('draft').hidden = started;
         get('started').hidden = !started;
         if (started) {
@@ -216,5 +231,5 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         node.focus({ preventScroll: true });
     }
 
-    return { render, focus };
+    return { render, focus, updateWindow };
 };

@@ -63,12 +63,51 @@ function storage_error() {
     return new \WP_Error( 'mn_track_storage', 'Не удалось обработать записи. Попробуйте позже.', array( 'status' => 500 ) );
 }
 
+function current_monday() {
+    return current_datetime()->setTime( 0, 0 )->modify( 'monday this week' );
+}
+
+// Достаточно двух индексированных минимумов, даже если история занимает несколько лет.
+function week_window() {
+    global $wpdb;
+    $user = get_current_user_id();
+    $course = access()['course'];
+    $first = $wpdb->get_row( $wpdb->prepare(
+        "SELECT
+            (SELECT MIN(occurred_on) FROM {$wpdb->prefix}mn_track_transactions WHERE user_id = %d AND course_id = %d) AS operation_date,
+            (SELECT MIN(week_start) FROM {$wpdb->prefix}mn_track_weeks WHERE user_id = %d AND course_id = %d) AS plan_date",
+        $user, $course, $user, $course
+    ), ARRAY_A );
+    if ( ! $first ) {
+        return storage_error();
+    }
+
+    $current = current_monday();
+    $next = $current->modify( '+7 days' );
+    $earliest = min( array_filter( array( $first['operation_date'], $first['plan_date'], $current->format( 'Y-m-d' ) ) ) );
+    return array(
+        'first'   => parse_day( $earliest )->modify( 'monday this week' )->format( 'Y-m-d' ),
+        'current' => $current->format( 'Y-m-d' ),
+        'next'    => $next->format( 'Y-m-d' ),
+        'last'    => $next->modify( '+6 days' )->format( 'Y-m-d' ),
+        'refresh' => max( 1, $next->getTimestamp() - time() ),
+    );
+}
+
 function read_week( $request ) {
     $day = parse_day( $request->get_param( 'date' ) ?? current_time( 'Y-m-d' ) );
     if ( ! $day ) {
         return new \WP_Error( 'mn_track_date', 'Проверьте дату.', array( 'status' => 400 ) );
     }
-    $start = $day->modify( 'monday this week' );
+    $window = week_window();
+    if ( is_wp_error( $window ) ) {
+        return $window;
+    }
+    if ( $day->format( 'Y-m-d' ) > $window['last'] ) {
+        return new \WP_Error( 'mn_track_future', 'Можно перейти только до конца следующей недели.', array( 'status' => 400 ) );
+    }
+    // После удаления самой ранней записи выбранная неделя может исчезнуть из истории.
+    $start = $day->format( 'Y-m-d' ) < $window['first'] ? parse_day( $window['first'] ) : $day->modify( 'monday this week' );
     $week = weekly_totals( $start );
     if ( is_wp_error( $week ) ) {
         return $week;
@@ -80,6 +119,7 @@ function read_week( $request ) {
     $week['goal'] = $goal;
     $week['intro'] = ! $goal && ! get_user_meta( get_current_user_id(), '_mn_track_intro_' . access()['course'], true );
     $week['today'] = current_time( 'Y-m-d' );
+    $week['window'] = $window;
     if ( access()['level'] >= PLANNING ) {
         $week['categories'] = expense_breakdown( $week );
         $schedule = schedule_for( $start, $week );
@@ -172,11 +212,14 @@ function write_transaction( $request ) {
     $amount = $body['amount'] ?? null;
     $kind = $body['kind'] ?? null;
     $day = parse_day( $body['occurred_on'] ?? null );
+    if ( $day && $day > current_monday()->modify( '+13 days' ) ) {
+        return new \WP_Error( 'mn_track_future', 'Выбери дату не позднее воскресенья следующей недели.', array( 'status' => 400 ) );
+    }
     $category = $body['category'] ?? '';
     if ( '' !== $category && access()['level'] < PLANNING ) {
         return new \WP_Error( 'mn_track_category_locked', 'Сначала пройди тренажёр третьей темы.', array( 'status' => 403 ) );
     }
-    if ( ! $day || '' === $title || mb_strlen( $title, 'UTF-8' ) > 150
+    if ( ! $day || $day->format( 'Y-m-d' ) < '1000-01-06' || '' === $title || mb_strlen( $title, 'UTF-8' ) > 150
         || ( '' !== $category && ( 'expense' !== $kind || ! is_string( $category ) || ! isset( CATEGORIES[ $category ] ) ) )
         || ! in_array( $kind, array( 'income', 'expense' ), true )
         || ! is_int( $amount ) || $amount <= 0 || $amount > 9007199254740991

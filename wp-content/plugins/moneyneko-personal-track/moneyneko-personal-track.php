@@ -70,7 +70,8 @@ add_action( 'wp_enqueue_scripts', function () {
     $link = navigation();
     if ( $link && ! $link['locked'] ) {
         wp_enqueue_style( 'mn-journal', plugins_url( 'assets/journal.css', __FILE__ ), array( 'mn-personal-track' ), filemtime( __DIR__ . '/assets/journal.css' ) );
-        $deps = array();
+        wp_enqueue_script( 'mn-periods', plugins_url( 'assets/periods.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/periods.js' ), true );
+        $deps = array( 'mn-periods' );
         if ( access()['level'] >= PLANNING ) {
             wp_enqueue_script( 'mn-planning', plugins_url( 'assets/planning.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/planning.js' ), true );
             wp_enqueue_style( 'mn-planning', plugins_url( 'assets/planning.css', __FILE__ ), array( 'mn-journal' ), filemtime( __DIR__ . '/assets/planning.css' ) );

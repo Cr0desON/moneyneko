@@ -23,14 +23,38 @@ defined( 'ABSPATH' ) || exit;
     <?php include __DIR__ . '/goal.php'; ?>
     <div id="journal-week" data-screen hidden>
         <div class="journal-balance">
-            <label for="journal-period">Остаток за неделю</label>
-            <select id="journal-period" aria-label="Выбери неделю"></select>
+            <span class="journal-balance-title">Остаток за неделю</span>
+            <div class="journal-periods" role="group" aria-label="Выбор недели">
+                <button type="button" id="journal-earlier" aria-label="Предыдущая неделя">‹</button>
+                <button type="button" id="journal-period" aria-haspopup="dialog" aria-controls="journal-calendar">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="16" rx="3"/>
+                        <path d="M7 3v4m10-4v4M3 10h18M8 15h3"/>
+                    </svg>
+                    <span><small id="journal-relative"></small><span id="journal-dates"></span></span>
+                </button>
+                <button type="button" id="journal-later" aria-label="Неделей позже">›</button>
+            </div>
             <strong id="journal-total"></strong>
             <div class="journal-totals">
                 <span>Доходы <b id="journal-income"></b></span>
                 <span>Расходы <b id="journal-expenses"></b></span>
             </div>
         </div>
+        <dialog id="journal-calendar" aria-labelledby="journal-calendar-title">
+            <div class="journal-picker-head">
+                <h2 id="journal-calendar-title">Выбери неделю</h2>
+                <button type="button" id="journal-close" aria-label="Закрыть">×</button>
+            </div>
+            <div class="journal-months" id="journal-months">
+                <button type="button" id="journal-prev-month" aria-label="Предыдущий месяц">‹</button>
+                <select id="journal-month" aria-label="Месяц"></select>
+                <select id="journal-year" aria-label="Год"></select>
+                <button type="button" id="journal-next-month" aria-label="Следующий месяц">›</button>
+            </div>
+            <div id="journal-weeks" aria-live="polite"></div>
+            <button type="button" id="journal-current">К текущей неделе</button>
+        </dialog>
         <div class="journal-goal">
             <div class="journal-progress">
                 <strong id="journal-goal-title">Моя цель</strong>
@@ -89,7 +113,7 @@ defined( 'ABSPATH' ) || exit;
                 <input name="amount" inputmode="decimal" placeholder="0,00" required maxlength="22">
             </label>
             <label>Дата
-                <input name="occurred_on" type="date" min="1000-01-01" max="9999-12-31" required>
+                <input name="occurred_on" type="date" min="1000-01-06" required>
             </label>
             <?php if ( $state['level'] >= PLANNING ) : ?>
                 <label id="journal-category">Категория расхода

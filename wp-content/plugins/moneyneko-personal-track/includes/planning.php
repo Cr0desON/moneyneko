@@ -69,8 +69,11 @@ function compare_week( $plan, $week ) {
 
 function plan_source( $body ) {
     $start = parse_day( $body['start'] ?? null );
-    if ( ! $start || '1' !== $start->format( 'N' ) || ! parse_day( $start->modify( '+7 days' )->format( 'Y-m-d' ) ) ) {
+    if ( ! $start || '1' !== $start->format( 'N' ) ) {
         return plan_error( 'Выбери неделю с понедельника.' );
+    }
+    if ( $start > current_monday() ) {
+        return plan_error( 'План можно составить максимум на следующую неделю.' );
     }
     return $start;
 }

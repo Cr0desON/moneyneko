@@ -3,6 +3,7 @@ namespace MoneyNeko\Track;
 
 defined( 'ABSPATH' ) || exit;
 ?>
+<p id="journal-plan-later" hidden>Составить новый план на неделю вперёд можно будет с понедельника.</p>
 <section id="journal-plan" tabindex="-1">
     <h3>План недели</h3>
     <p id="journal-plan-when"></p>

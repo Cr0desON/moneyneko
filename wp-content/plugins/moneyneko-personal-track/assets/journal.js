@@ -6,7 +6,7 @@
     const get = name => root.querySelector('#journal-' + name);
     const status = get('status');
     const errorBox = get('error');
-    const period = get('period');
+    const periods = window.mnTrackPeriods({ get, date, range, loadWeek });
     const dates = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
     let week;
     let pending = false;
@@ -240,18 +240,47 @@
         }
     }
 
+    let refreshTimer;
+    let refreshAt;
+    function renderWindow() {
+        periods.render(week);
+        operation.elements.occurred_on.max = week.window.last;
+        clearTimeout(refreshTimer);
+        const delay = week.window.refresh * 1000;
+        refreshAt = Date.now() + delay;
+        refreshTimer = setTimeout(refreshWindow, delay);
+    }
+
+    // В понедельник обновляем границы по времени сайта, не сбрасывая незавершённые формы.
+    async function refreshWindow() {
+        if (document.hidden || !week) return;
+        const previous = week;
+        refreshAt = Infinity;
+        try {
+            const latest = await request(mnJournal.entries);
+            if (week !== previous) return;
+            if (week.start < latest.window.first) {
+                // У нового пользователя пустая прошлая неделя выпадает из списка.
+                week = latest;
+                renderWeek();
+                return;
+            }
+            week.today = latest.today;
+            week.window = latest.window;
+            renderWindow();
+            planning?.updateWindow();
+        } catch {
+            if (week !== previous) return;
+            refreshAt = Date.now() + 60000;
+            refreshTimer = setTimeout(refreshWindow, 60000);
+        }
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() >= refreshAt) refreshWindow();
+    });
+
     function renderWeek() {
-        const year = date(week.today).getUTCFullYear();
-        period.replaceChildren();
-        if (week.today < week.start || week.today > week.end) {
-            period.add(new Option('Текущая неделя', week.today));
-        }
-        for (let i = 12; i >= -12; i--) {
-            const start = date(week.start, 7 * i).toISOString().slice(0, 10);
-            period.add(new Option(range(start, year), start));
-        }
-        period.value = week.start;
-        period.classList.toggle('is-long', period.selectedOptions[0].text.length > 14);
+        renderWindow();
         get('total').textContent = money(week.balance);
         get('income').textContent = money(week.income);
         get('expenses').textContent = money(week.expenses);
@@ -321,7 +350,6 @@
         }
     }
 
-    period.addEventListener('change', () => loadWeek(period.value));
     get('retry').addEventListener('click', () => loadWeek(requestedDate));
     loadWeek();
 })();
