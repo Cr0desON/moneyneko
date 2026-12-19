@@ -6,6 +6,20 @@
     overflow-wrap: anywhere;
 }
 .mn-journal .journal-plan section:focus { outline: none; }
+.mn-journal .journal-application {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 14px 0;
+    padding: 12px 16px;
+    background: #e6f0f7;
+    border-radius: 12px;
+}
+.mn-journal .journal-application span { flex: 1 1 250px; font-size: 15px; }
+.mn-journal .journal-application .journal-back { margin: 0; min-height: 34px; }
+.mn-journal .journal-changes { border-left: 3px solid #79a58e; padding-left: 12px; margin: 14px 0; }
+.mn-journal .journal-plan button:disabled { background: #e4e9e9; color: #576367; cursor: not-allowed; box-shadow: none; }
 .mn-journal .journal-options, .mn-journal #journal-rate { margin-block: 20px; }
 .mn-journal .journal-options label {
     display: grid;

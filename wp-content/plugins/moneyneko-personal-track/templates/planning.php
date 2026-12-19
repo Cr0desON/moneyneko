@@ -27,8 +27,40 @@ defined( 'ABSPATH' ) || exit;
             <p>Потенциал учитывает все необязательные расходы и выбранный процент от всех желательных. План учитывает только отмеченные записи.</p>
             <div class="journal-actions">
                 <button type="button" id="journal-save-plan">Сохранить план</button>
+                <?php if ( $state['level'] >= APPLICATION ) : ?>
+                    <button type="button" id="journal-launch">Перейти к неделе применения</button>
+                <?php endif; ?>
                 <span id="journal-draft-status" role="status"></span>
             </div>
+            <?php if ( $state['level'] >= APPLICATION ) : ?>
+                <p>При переходе зафиксируем план. Если позже изменить исходные записи, план останется прежним.</p>
+            <?php endif; ?>
         </div>
     </div>
+    <div id="journal-started" hidden>
+        <p id="journal-fixed-plan"></p>
+        <div id="journal-fixed-items" class="journal-changes"></div>
+        <button type="button" id="journal-resume">Перейти к неделе применения</button>
+    </div>
+</section>
+<section id="journal-review" tabindex="-1">
+    <h3>Итоги недели</h3>
+    <?php if ( $state['level'] < APPLICATION ) : ?>
+        <p><?php echo 'unavailable' === $state['reason'] ? 'Не удалось проверить результат теста.' : 'Сдай тест первого модуля, чтобы перейти к неделе применения и сравнить план с фактом.'; ?></p>
+    <?php else : ?>
+        <div id="journal-no-plan">
+            <p>На эту неделю нет плана. Его можно составить по записям предыдущей недели.</p>
+            <button type="button" id="journal-previous">К предыдущей неделе</button>
+        </div>
+        <div id="journal-comparison" hidden>
+            <p id="journal-review-period"></p>
+            <div id="journal-changes" class="journal-changes"></div>
+            <dl class="journal-figures">
+                <div><dt>Прошлая неделя</dt><dd id="journal-prior"></dd></div>
+                <div><dt>План</dt><dd id="journal-expected"></dd></div>
+                <div><dt>Факт</dt><dd id="journal-actual"></dd></div>
+            </dl>
+            <p id="journal-difference"></p>
+        </div>
+    <?php endif; ?>
 </section>

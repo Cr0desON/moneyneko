@@ -34,7 +34,30 @@ function schedule_for( $start, $week ) {
     if ( is_wp_error( $record ) ) {
         return $record;
     }
-    return array( 'plan' => $record['plan'] ?? null );
+    $schedule = array( 'plan' => $record['plan'] ?? null );
+    if ( access()['level'] < APPLICATION ) {
+        return $schedule;
+    }
+
+    $previous = week_record( $start->modify( '-7 days' ) );
+    if ( is_wp_error( $previous ) ) {
+        return $previous;
+    }
+    if ( ! empty( $previous['plan']['started'] ) ) {
+        $schedule['application'] = array(
+            'plan'       => $previous['plan'],
+            'comparison' => compare_week( $previous['plan'], $week ),
+        );
+    }
+    return $schedule;
+}
+
+function compare_week( $plan, $week ) {
+    return array(
+        'actual'   => $week['balance'],
+        'vs_plan'  => $week['balance'] - $plan['target'],
+        'vs_prior' => $week['balance'] - $plan['baseline'],
+    );
 }
 
 function plan_source( $body ) {
@@ -92,13 +115,20 @@ function save_plan( $request ) {
     }
     $ids = $body['ids'] ?? null;
     $percent = $body['percent'] ?? null;
-    if ( ! is_int( $percent ) || $percent < 0 || $percent > 50 || ! is_array( $ids )
-        || array_diff( array_keys( $body ), array( 'start', 'ids', 'percent', 'revision' ) ) ) {
+    $launch = $body['launch'] ?? false;
+    if ( $launch && access()['level'] < APPLICATION ) {
+        return plan_error( 'Сначала сдай тест первого модуля.', 403 );
+    }
+    if ( ! is_bool( $launch ) || ! is_int( $percent ) || $percent < 0 || $percent > 50 || ! is_array( $ids )
+        || array_diff( array_keys( $body ), array( 'start', 'ids', 'percent', 'revision', 'launch', 'target' ) ) ) {
         return plan_error( 'Выбери расходы и укажи сокращение от 0 до 50%.' );
     }
     $record = week_record( $start );
     if ( is_wp_error( $record ) ) {
         return $record;
+    }
+    if ( ! empty( $record['plan']['started'] ) ) {
+        return plan_error( 'Неделя применения уже началась. Открой её на странице трека.', 409 );
     }
     if ( ( $record['plan']['revision'] ?? null ) !== ( $body['revision'] ?? null ) ) {
         return plan_error( 'План уже изменён. Обнови страницу.', 409 );
@@ -111,6 +141,14 @@ function save_plan( $request ) {
     if ( is_wp_error( $plan ) ) {
         return $plan;
     }
+    // При старте сохраняем исходный и ожидаемый остатки независимо от будущих правок.
+    if ( $launch && ! $plan['reduction'] ) {
+        return plan_error( 'Выбери хотя бы одно изменение бюджета.' );
+    }
+    if ( $launch && ( $body['target'] ?? null ) !== $plan['target'] ) {
+        return plan_error( 'Ожидаемый остаток изменился. Обнови страницу и проверь план.', 409 );
+    }
+    $plan['started'] = $launch;
     $table = $wpdb->prefix . 'mn_track_weeks';
     $owner = array( 'user_id' => get_current_user_id(), 'course_id' => access()['course'], 'week_start' => $plan['start'] );
     $data = array( 'plan_snapshot' => wp_json_encode( $plan ) );

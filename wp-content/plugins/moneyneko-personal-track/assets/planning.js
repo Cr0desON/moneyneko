@@ -3,6 +3,8 @@
 window.mnTrackPlanning = function ({ get, money, range, date, readMoney, save, loadWeek }) {
     let week;
     let choices;
+    let target;
+    let next;
     const rate = get('percent-cut');
     const chosen = () => choices.filter(item => item.input.checked);
     const formatPeriod = start => range(start, date(week.today).getUTCFullYear());
@@ -53,33 +55,92 @@ window.mnTrackPlanning = function ({ get, money, range, date, readMoney, save, l
         }
         get('potential').textContent = money(potential);
         get('reduction').textContent = money(reduction);
-        get('target').textContent = money(week.balance + reduction);
+        target = week.balance + reduction;
+        get('target').textContent = money(target);
+        if (get('launch')) get('launch').disabled = !reduction;
         const plan = week.plan;
         const saved = plan && plan.baseline === week.balance && plan.percent === percent
             && plan.reduction === reduction && plan.items.length === chosen().length
             && chosen().every(({ item }) => plan.items.some(old => old.id === Number(item.id)
                 && old.category === item.category && old.title === item.title && old.amount === Number(item.amount)));
         get('draft-status').textContent = saved ? 'План сохранён' : (plan ? 'План изменился. Сохрани его ещё раз.' : '');
+        if (get('launch') && !reduction) get('draft-status').textContent = 'Для перехода выбери хотя бы одно сокращение.';
     }
 
-    function savePlan() {
+    function savePlan(launch) {
         const data = {
             start: week.start,
             percent: Number(rate.value),
             ids: chosen().map(({ item }) => Number(item.id)),
-            revision: week.plan?.revision
+            revision: week.plan?.revision,
+            launch, target
         };
-        save(mnJournal.plan, 'PUT', data, week.start, 'plan');
+        save(mnJournal.plan, 'PUT', data, launch ? next : week.start, launch ? null : 'plan');
     }
 
     rate.addEventListener('input', update);
-    get('save-plan').addEventListener('click', savePlan);
+    get('save-plan').addEventListener('click', () => savePlan(false));
+    get('launch')?.addEventListener('click', () => savePlan(true));
+    get('resume').addEventListener('click', () => loadWeek(next));
+    get('previous')?.addEventListener('click', () => loadWeek(date(week.start, -7).toISOString().slice(0, 10), 'plan'));
+    get('to-review')?.addEventListener('click', () => focus('review'));
+
+    function changes(node, plan) {
+        node.replaceChildren();
+        for (const item of plan.items) {
+            if (!item.cut) continue;
+            const line = document.createElement('p');
+            line.textContent = item.category === 'optional'
+                ? 'Убрать «' + item.title + '» · ' + money(item.amount)
+                : 'Сократить «' + item.title + '» на ' + plan.percent + '% · ' + money(item.cut);
+            node.append(line);
+        }
+    }
+
+    function compare(amount, reference) {
+        if (!amount) return 'На уровне ' + reference;
+        return 'На ' + money(Math.abs(amount)) + (amount > 0 ? ' выше ' : ' ниже ') + reference;
+    }
+
+    function renderApplication() {
+        if (!get('application')) return;
+        const application = week.application;
+        get('no-plan').hidden = !!application;
+        get('comparison').hidden = !application;
+        get('application').hidden = !application;
+        if (!application) return;
+        const { plan, comparison } = application;
+        get('reminder').textContent = 'Плановый остаток — ' + money(plan.target) + '. Записывай все операции, даже незапланированные.';
+        get('review-period').textContent = 'Сравниваем остаток за ' + formatPeriod(week.start) + ' с планом по записям за ' + formatPeriod(plan.start) + '.';
+        changes(get('changes'), plan);
+        get('prior').textContent = money(plan.baseline);
+        get('expected').textContent = money(plan.target);
+        get('actual').textContent = week.entries.length ? money(comparison.actual) : 'Нет записей';
+        get('difference').textContent = week.entries.length
+            ? compare(comparison.vs_plan, 'плана') + '. ' + compare(comparison.vs_prior, 'остатка прошлой недели') + '.'
+            : 'Добавь фактические доходы и расходы через «＋ Добавить».';
+    }
 
     function render(data) {
         week = data;
-        const next = date(week.start, 7).toISOString().slice(0, 10);
-        get('plan-when').textContent = 'По записям за ' + formatPeriod(week.start) + ' составь план на ' + formatPeriod(next) + '.';
-        renderChoices();
+        next = date(week.start, 7).toISOString().slice(0, 10);
+        const started = !!week.plan?.started;
+        get('draft').hidden = started;
+        get('started').hidden = !started;
+        if (started) {
+            get('plan-when').textContent = 'План на ' + formatPeriod(next) + ' зафиксирован.';
+            get('fixed-plan').textContent = 'Ожидаемый остаток — ' + money(week.plan.target) + '.';
+            changes(get('fixed-items'), week.plan);
+            get('resume').hidden = !get('application');
+        } else {
+            get('plan-when').textContent = 'По записям за ' + formatPeriod(week.start) + ' составь план на ' + formatPeriod(next) + '.';
+            renderChoices();
+        }
+        renderApplication();
+        const review = get('review');
+        const plan = get('plan');
+        if (week.application) plan.before(review);
+        else plan.after(review);
     }
 
     function focus(section) {

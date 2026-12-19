@@ -42,6 +42,13 @@ defined( 'ABSPATH' ) || exit;
             <button type="button" id="journal-choose">Добавить цель</button>
             <p id="journal-forecast" hidden></p>
         </div>
+        <?php if ( $state['level'] >= APPLICATION ) : ?>
+            <div class="journal-application" id="journal-application" hidden>
+                <strong>Неделя применения</strong>
+                <span id="journal-reminder"></span>
+                <button type="button" class="journal-back" id="journal-to-review">К итогам ↓</button>
+            </div>
+        <?php endif; ?>
         <div class="journal-heading">
             <h2>Записи за неделю</h2>
             <button type="button" id="journal-add">＋ Добавить</button>
