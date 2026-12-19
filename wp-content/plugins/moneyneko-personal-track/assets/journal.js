@@ -24,6 +24,7 @@
         if (panel) panel.scrollTop = 0;
         const title = get(screen).querySelector('h2[tabindex]');
         if (title) title.focus({ preventScroll: true });
+        root.dispatchEvent(new Event('mn-track-screen'));
     }
 
     root.querySelectorAll('[data-back]').forEach(button => {
@@ -347,6 +348,7 @@
         get('retry').hidden = true;
         root.querySelectorAll('[data-screen]').forEach(node => { node.hidden = true; });
         status.textContent = 'Загружаем записи…';
+        root.dispatchEvent(new Event('mn-track-screen'));
         try {
             const url = new URL(mnJournal.entries);
             if (day) url.searchParams.set('date', day);
@@ -364,6 +366,7 @@
             errorBox.textContent = 'Не удалось загрузить записи. Проверь подключение или обнови страницу.';
             errorBox.hidden = false;
             get('retry').hidden = false;
+            root.dispatchEvent(new Event('mn-track-screen'));
         } finally {
             pending = false;
             status.textContent = '';
