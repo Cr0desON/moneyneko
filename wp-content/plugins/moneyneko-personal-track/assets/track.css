@@ -131,34 +131,6 @@
     font-size: 19px;
 }
 
-.mn-track .mn-track__stages li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    gap: 6px 12px;
-    padding-bottom: 14px;
-    border-bottom: 1px dashed #c8c0af;
-}
-
-.mn-track__stages small {
-    grid-column: 1 / -1;
-    font-size: 15px;
-    color: #48596b;
-}
-
-.mn-track__stages span {
-    justify-self: end;
-    padding: 4px 10px;
-    border-radius: 8px;
-    background: #f0ede7;
-    color: #635944;
-    font-size: 14px;
-}
-
-.mn-track__stages .mn-track__done {
-    background: #daf2e5;
-    color: #16543e;
-}
-
 .mn-track a.mn-track__return {
     display: inline-flex;
     align-items: center;
@@ -190,7 +162,6 @@
     .mn-track { padding: 28px 14px 24px; font-size: 15px; }
     .mn-track__hero { width: clamp(76px, 12vh, 110px); }
     .mn-track ul > li { font-size: 15px; }
-    .mn-track__stages span { padding: 4px 6px; font-size: 13px; }
     .mn-track__hint { padding: 12px; margin-bottom: 18px; }
     .mn-track__hint strong { font-size: 17px; }
     .mn-track a.mn-track__return { padding: 11px 16px; }

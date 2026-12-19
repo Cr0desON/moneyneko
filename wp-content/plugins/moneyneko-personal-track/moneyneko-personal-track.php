@@ -65,6 +65,14 @@ add_action( 'wp_enqueue_scripts', function () {
     }
     wp_enqueue_style( 'mn-personal-track', plugins_url( 'assets/track.css', __FILE__ ), array(), filemtime( __DIR__ . '/assets/track.css' ) );
     $link = navigation();
+    if ( $link && ! $link['locked'] ) {
+        wp_enqueue_style( 'mn-journal', plugins_url( 'assets/journal.css', __FILE__ ), array( 'mn-personal-track' ), filemtime( __DIR__ . '/assets/journal.css' ) );
+        wp_enqueue_script( 'mn-journal', plugins_url( 'assets/journal.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/journal.js' ), true );
+        wp_localize_script( 'mn-journal', 'mnJournal', array(
+            'entries' => rest_url( API . '/transactions' ),
+            'nonce'   => wp_create_nonce( 'wp_rest' ),
+        ) );
+    }
     if ( ! empty( $link['new'] ) ) {
         wp_enqueue_script( 'mn-track-visit', plugins_url( 'assets/visit.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/visit.js' ), true );
         wp_localize_script( 'mn-track-visit', 'mnTrackVisit', array(
@@ -87,6 +95,10 @@ add_shortcode( 'mn_personal_track', function () {
 add_action( 'mn_render_personal_track', function () {
     if ( is_track_page() && is_user_logged_in() ) {
         $state = access();
-        include __DIR__ . '/templates/track.php';
+        if ( LOCKED === $state['level'] ) {
+            include __DIR__ . '/templates/track.php';
+        } else {
+            include __DIR__ . '/templates/journal.php';
+        }
     }
 } );

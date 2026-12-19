@@ -71,7 +71,24 @@ function read_week( $request ) {
     if ( $wpdb->last_error ) {
         return storage_error();
     }
-    return array( 'start' => $start->format( 'Y-m-d' ), 'end' => $end->format( 'Y-m-d' ), 'entries' => $rows );
+    $income = 0;
+    $expenses = 0;
+    foreach ( $rows as $row ) {
+        if ( 'income' === $row['kind'] ) {
+            $income += (int) $row['amount'];
+        } else {
+            $expenses += (int) $row['amount'];
+        }
+    }
+    return array(
+        'start'    => $start->format( 'Y-m-d' ),
+        'end'      => $end->format( 'Y-m-d' ),
+        'today'    => current_time( 'Y-m-d' ),
+        'entries'  => $rows,
+        'income'   => $income,
+        'expenses' => $expenses,
+        'balance'  => $income - $expenses,
+    );
 }
 
 function write_transaction( $request ) {
