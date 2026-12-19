@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MoneyNeko — Личный трек
  * Description: Личный финансовый трек студента с доступом по прогрессу Tutor LMS.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires PHP: 7.4
  */
 
@@ -71,6 +71,8 @@ add_action( 'wp_enqueue_scripts', function () {
         wp_enqueue_script( 'mn-journal', plugins_url( 'assets/journal.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/journal.js' ), true );
         wp_localize_script( 'mn-journal', 'mnJournal', array(
             'entries' => rest_url( API . '/transactions' ),
+            'goal'    => rest_url( API . '/goal' ),
+            'intro'   => rest_url( API . '/intro' ),
             'nonce'   => wp_create_nonce( 'wp_rest' ),
         ) );
     }

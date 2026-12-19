@@ -13,6 +13,8 @@
     let requestedDate;
     const operation = get('operation');
     let editing;
+    let introShown = false;
+    const goalForm = get('goal');
 
     function show(screen) {
         errorBox.hidden = true;
@@ -126,6 +128,71 @@
         return from + (same ? '–' : ' – ') + to + (last.getUTCFullYear() === year ? '' : ' ' + last.getUTCFullYear());
     }
 
+    function weeksLabel(n) {
+        const ending = new Intl.PluralRules('ru').select(n);
+        const word = ending === 'one' ? 'неделя' : ending === 'few' ? 'недели' : 'недель';
+        return n + ' ' + word;
+    }
+
+    function describeForecast(forecast) {
+        if (forecast.status === 'reached') return 'Цель достигнута! Ты накопил нужную сумму.';
+        if (forecast.status === 'empty') return 'Добавь доходы и расходы за этот месяц, чтобы узнать срок накопления.';
+        const source = forecast.source === 'weeks' ? 'за последние четыре полные недели' : 'за текущий месяц';
+        if (forecast.status === 'shortfall') {
+            return 'По записям ' + source + ' свободных денег не остаётся. Чтобы накопить на цель, доходы должны превышать расходы.';
+        }
+        let text = 'До цели примерно ' + weeksLabel(forecast.weeks) + ' по записям ' + source + '.';
+        if (forecast.change) {
+            const direction = forecast.change < 0 ? 'короче' : 'дольше';
+            text += ' По сравнению с прогнозом за месяц срок стал ' + direction + ' на ' + Math.abs(forecast.change) + ' нед.';
+        }
+        return text;
+    }
+
+    function renderGoal() {
+        const goal = week.goal;
+        get('choose').textContent = goal ? 'Изменить цель' : 'Добавить цель';
+        get('goal-title').textContent = goal ? goal.title + ' — ' + money(goal.saved) + ' из ' + money(goal.target) : 'Моя цель';
+        get('progress').hidden = !goal;
+        get('forecast').hidden = !goal;
+        if (!goal) return;
+        const deadline = date(goal.deadline).toLocaleDateString('ru-RU', { timeZone: 'UTC' });
+        get('percent').value = goal.percent;
+        get('deadline').textContent = goal.percent + '% · к ' + deadline;
+        get('forecast').textContent = describeForecast(goal.forecast);
+    }
+
+    function editGoal(title) {
+        const goal = week.goal;
+        const fields = goalForm.elements;
+        fields.title.value = goal ? goal.title : title;
+        fields.target.value = goal ? rubles(goal.target) : '';
+        fields.deadline.value = goal ? goal.deadline : '';
+        fields.saved.value = goal ? rubles(goal.saved) : '0';
+        fields.target.setCustomValidity('');
+        fields.saved.setCustomValidity('');
+        get('cancel-goal').textContent = goal ? '← В личный трек' : '← К выбору цели';
+        show('parameters');
+    }
+
+    get('start').addEventListener('click', () => show('presets'));
+    get('choose').addEventListener('click', () => week.goal ? editGoal() : show('presets'));
+    get('cancel-goal').addEventListener('click', () => show(week.goal ? 'week' : 'presets'));
+    root.querySelectorAll('[data-preset]').forEach(button => {
+        button.addEventListener('click', () => editGoal(button.dataset.preset));
+    });
+    goalForm.addEventListener('submit', event => {
+        event.preventDefault();
+        const fields = goalForm.elements;
+        const target = readMoney(fields.target);
+        if (target === null) return;
+        const saved = fields.saved.value.trim() ? readMoney(fields.saved, true) : 0;
+        if (saved === null) return;
+        save(mnJournal.goal, 'PUT', {
+            title: fields.title.value.trim(), target, saved, deadline: fields.deadline.value
+        }, week.start);
+    });
+
     async function request(url, method = 'GET', data) {
         const headers = { 'X-WP-Nonce': mnJournal.nonce };
         if (data) headers['Content-Type'] = 'application/json';
@@ -156,6 +223,7 @@
         get('total').textContent = money(week.balance);
         get('income').textContent = money(week.income);
         get('expenses').textContent = money(week.expenses);
+        renderGoal();
         const rows = get('rows');
         rows.replaceChildren();
         get('tip').hidden = !week.entries.length;
@@ -198,7 +266,13 @@
             if (day) url.searchParams.set('date', day);
             week = await request(url);
             renderWeek();
-            show('week');
+            if (week.intro && !introShown && !day) {
+                introShown = true;
+                show('intro');
+                request(mnJournal.intro, 'POST').catch(() => { /* При следующем входе предложим снова. */ });
+            } else {
+                show('week');
+            }
         } catch (error) {
             errorBox.textContent = 'Не удалось загрузить записи. Проверь подключение или обнови страницу.';
             errorBox.hidden = false;

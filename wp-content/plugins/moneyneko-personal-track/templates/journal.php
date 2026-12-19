@@ -20,6 +20,7 @@ defined( 'ABSPATH' ) || exit;
     <div id="journal-status" role="status">Загружаем записи…</div>
     <div id="journal-error" role="alert" hidden></div>
     <button type="button" id="journal-retry" hidden>Попробовать ещё раз</button>
+    <?php include __DIR__ . '/goal.php'; ?>
     <div id="journal-week" data-screen hidden>
         <div class="journal-balance">
             <label for="journal-period">Остаток за неделю</label>
@@ -29,6 +30,17 @@ defined( 'ABSPATH' ) || exit;
                 <span>Доходы <b id="journal-income"></b></span>
                 <span>Расходы <b id="journal-expenses"></b></span>
             </div>
+        </div>
+        <div class="journal-goal">
+            <div class="journal-progress">
+                <strong id="journal-goal-title">Моя цель</strong>
+                <div id="journal-progress" hidden>
+                    <progress id="journal-percent" max="100" aria-label="Прогресс накоплений"></progress>
+                    <span id="journal-deadline"></span>
+                </div>
+            </div>
+            <button type="button" id="journal-choose">Добавить цель</button>
+            <p id="journal-forecast" hidden></p>
         </div>
         <div class="journal-heading">
             <h2>Записи за неделю</h2>
