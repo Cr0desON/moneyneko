@@ -61,6 +61,7 @@ defined( 'ABSPATH' ) || exit;
                 <div id="journal-progress" hidden>
                     <progress id="journal-percent" max="100" aria-label="Прогресс накоплений"></progress>
                     <span id="journal-deadline"></span>
+                    <small class="journal-savings-hint">Сумму в поле «Уже отложено» обновляй вручную через «Изменить цель».</small>
                 </div>
             </div>
             <button type="button" id="journal-choose">Добавить цель</button>

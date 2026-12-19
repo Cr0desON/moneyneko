@@ -90,7 +90,7 @@ function week_window() {
         'current' => $current->format( 'Y-m-d' ),
         'next'    => $next->format( 'Y-m-d' ),
         'last'    => $next->modify( '+6 days' )->format( 'Y-m-d' ),
-        'refresh' => max( 1, $next->getTimestamp() - time() ),
+        'refresh' => max( 1, current_datetime()->modify( 'tomorrow' )->getTimestamp() - time() ),
     );
 }
 

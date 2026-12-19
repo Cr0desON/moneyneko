@@ -142,14 +142,33 @@
         return n + ' ' + word;
     }
 
-    function describeForecast(forecast) {
+    function describeDeadline(goal) {
+        const deadline = date(goal.deadline);
+        const label = deadline.toLocaleDateString('ru-RU', { timeZone: 'UTC' });
+        if (goal.forecast.status === 'reached') return 'Цель на ' + label;
+
+        // Считаем календарные дни от сегодняшней даты сайта, в том числе в архиве.
+        const days = (deadline - date(week.today)) / 86400000;
+        if (days < 0) return 'Срок истёк ' + label;
+        if (days === 0) return 'Срок цели — сегодня, ' + label;
+
+        const parts = [];
+        if (days >= 7) parts.push(weeksLabel(Math.floor(days / 7)));
+        const rest = days % 7;
+        if (rest) parts.push(rest + (rest === 1 ? ' день' : rest < 5 ? ' дня' : ' дней'));
+        return 'До ' + label + ' — ' + parts.join(' ');
+    }
+
+    function describeForecast(goal) {
+        const forecast = goal.forecast;
         if (forecast.status === 'reached') return 'Цель достигнута! Вся сумма уже отложена.';
         if (forecast.status === 'empty') return 'Добавь доходы и расходы за этот месяц, чтобы узнать срок накопления.';
         const source = forecast.source === 'weeks' ? 'за последние четыре полные недели' : 'за текущий месяц';
         if (forecast.status === 'shortfall') {
             return 'По записям ' + source + ' свободных денег не остаётся. Чтобы накопить на цель, доходы должны превышать расходы.';
         }
-        let text = 'До цели примерно ' + weeksLabel(forecast.weeks) + '. Расчёт по записям ' + source + '.';
+        let text = 'Чтобы накопить ещё ' + money(goal.target - goal.saved) + ' при текущем темпе, понадобится примерно '
+            + weeksLabel(forecast.weeks) + '. Расчёт по записям ' + source + '.';
         if (forecast.change) {
             const direction = forecast.change < 0 ? 'короче' : 'дольше';
             text += ' По сравнению с прогнозом за месяц срок стал ' + direction + ' на ' + Math.abs(forecast.change) + ' нед.';
@@ -164,10 +183,9 @@
         get('progress').hidden = !goal;
         get('forecast').hidden = !goal;
         if (!goal) return;
-        const deadline = date(goal.deadline).toLocaleDateString('ru-RU', { timeZone: 'UTC' });
         get('percent').value = goal.percent;
-        get('deadline').textContent = goal.percent + '% · к ' + deadline;
-        get('forecast').textContent = describeForecast(goal.forecast);
+        get('deadline').textContent = goal.percent + '% · ' + describeDeadline(goal);
+        get('forecast').textContent = describeForecast(goal);
     }
 
     function editGoal(title) {
@@ -251,7 +269,7 @@
         refreshTimer = setTimeout(refreshWindow, delay);
     }
 
-    // В понедельник обновляем границы по времени сайта, не сбрасывая незавершённые формы.
+    // В полночь обновляем срок цели и границы недель, не сбрасывая незавершённые формы.
     async function refreshWindow() {
         if (document.hidden || !week) return;
         const previous = week;
@@ -267,7 +285,9 @@
             }
             week.today = latest.today;
             week.window = latest.window;
+            week.goal = latest.goal;
             renderWindow();
+            renderGoal();
             planning?.updateWindow();
         } catch {
             if (week !== previous) return;

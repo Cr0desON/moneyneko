@@ -306,6 +306,12 @@
     overflow-wrap: anywhere;
 }
 .mn-journal #journal-progress { margin: 6px 0 0; font-size: 14px; color: #365747; }
+.mn-journal .journal-savings-hint {
+    display: block;
+    margin-top: 6px;
+    color: #506573;
+    font-size: 14px;
+}
 .mn-journal progress {
     display: block;
     height: 10px;
