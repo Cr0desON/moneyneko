@@ -1,5 +1,45 @@
 <?php
+use Tutor\Models\QuizModel;
+
 if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+function moneyneko_tutor_map_url() {
+    return home_url( '/главная/game/' );
+}
+
+// Tutor выводит историю только вне активной попытки. Новый незачёт не отменяет прошлый зачёт.
+add_action( 'tutor_quiz/previous_attempts/after', function ( $attempts, $quiz_id ) {
+    $user_id = get_current_user_id();
+    if ( ! $user_id || ! is_singular( 'tutor_quiz' ) || (int) $quiz_id !== get_queried_object_id() ) {
+        return;
+    }
+
+    // WordPress do_action() разворачивает массив из одного объекта в сам объект.
+    if ( is_object( $attempts ) ) {
+        $attempts = array( $attempts );
+    }
+
+    $course_id = mn_get_main_course_id();
+    foreach ( $attempts as $attempt ) {
+        if ( ! is_object( $attempt ) || (int) $attempt->user_id !== $user_id || (int) $attempt->quiz_id !== (int) $quiz_id
+            || (int) $attempt->course_id !== $course_id || QuizModel::ATTEMPT_ENDED !== $attempt->attempt_status ) {
+            continue;
+        }
+
+        $result = ! empty( $attempt->result ) ? $attempt->result : QuizModel::get_attempt_result( $attempt->attempt_id );
+        if ( QuizModel::RESULT_PASS !== $result ) {
+            continue;
+        }
+        ?>
+        <a class="mn-quiz-next tutor-btn tutor-btn-secondary tutor-btn-sm tutor-mt-32"
+           href="<?php echo esc_url( moneyneko_tutor_map_url() ); ?>" aria-label="Далее — на карту">
+            <span class="tutor-mr-8">Далее</span>
+            <span class="tutor-icon-next" aria-hidden="true"></span>
+        </a>
+        <?php
+        break;
+    }
+}, 10, 2 );
 
 /**
  * Подключение скрипта для умного редиректа Tutor LMS при нажатии "Дальше"
@@ -43,7 +83,7 @@ add_action( 'wp_enqueue_scripts', function () {
     );
 
     wp_localize_script( 'mn-tutor-topbar-buttons', 'mnTutorTopbar', array(
-        'gameUrl' => home_url( '/главная/game/' ),
+        'gameUrl' => moneyneko_tutor_map_url(),
         'isQuiz'  => is_singular( 'tutor_quiz' ),
         'isTrainer' => $is_trainer,
     ) );
