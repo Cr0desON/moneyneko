@@ -282,7 +282,9 @@
             when.textContent = dates.format(date(entry.occurred_on));
             name.append(when);
             const group = week.categories?.[entry.category || 'other'];
-            row.insertCell().textContent = income ? 'Доход' : (group?.label || 'Расход');
+            // На узком экране разрешаем перенос внутри длинных названий категорий.
+            const category = income ? 'Доход' : (group?.label || 'Расход');
+            row.insertCell().textContent = category.replace(/тельные$/, '\u00adтельные');
             const amount = row.insertCell();
             amount.textContent = (income ? '+ ' : '− ') + money(entry.amount);
             if (income) amount.className = 'journal-positive';
