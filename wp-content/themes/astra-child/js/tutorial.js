@@ -32,6 +32,7 @@
         return;
     }
 
+    // У трека отдельный повтор на текущем экране, без переходов в другие разделы.
     var PAGES      = ['game', 'leaderboard', 'module', 'profile', 'cat-room'];
     var REPLAY_KEY = 'mn_tutorial_replay'; // sessionStorage: JSON-массив страниц, где повтор уже показан
     var FLOW_KEY   = 'mn_tutorial_flow';   // sessionStorage: «ушли показывать другую страницу и вернёмся»
@@ -131,7 +132,7 @@
 
     // Сохраняем прогресс в user_meta (работает и с телефона, и с ПК)
     function saveSeen(pages) {
-        var list = pages === 'all' ? PAGES : [pages];
+        var list = pages === 'all' ? PAGES : pages.split(',');
         list.forEach(function (p) {
             if (cfg.seen.indexOf(p) === -1) { cfg.seen.push(p); }
         });
@@ -156,7 +157,7 @@
     // leave(def, index) вызывается перед переходом по ссылке на шаге с go: true
     // opts.from — с какого шага начинать; opts.returning — после этого тура вернёмся назад (кнопка «Вернуться»)
     function buildSteps(key, leave, opts) {
-        var defs = allSteps[key] || [];
+        var defs = opts.parts ? opts.parts.flatMap(function (part) { return allSteps[part]; }) : allSteps[key] || [];
         var from = opts.from || 0;
         var ctx  = getContext();
         var out  = [];
@@ -233,6 +234,7 @@
 
         var steps = buildSteps(key, leave, opts);
         if (!steps.length) {
+            if (opts.restore) { opts.restore(); }
             if (replay) { alert('Не удалось показать обучение: на странице не найдены нужные элементы.'); }
             return;
         }
@@ -240,6 +242,11 @@
         if (current) { current.destroy(); }
 
         function skip() {
+            if (opts.parts) {
+                // Пропускаем только показанные этапы трека. Остальной курс не затрагиваем.
+                tour.destroy();
+                return;
+            }
             skipped = true;
             setFlow(null);
             if (replay) { setReplay(null); }   // «Закрыть» в повторном показе выключает весь повтор
@@ -258,18 +265,25 @@
             overlayOpacity: 0.65,
             stagePadding: 10,
             stageRadius: 12,
-            smoothScroll: true,
+            // В журнале экран можно сменить сразу после закрытия первой подсказки.
+            animate: !opts.parts,
+            smoothScroll: !opts.parts,
             onPopoverRender: function (popover) {
                 if (popover.wrapper.querySelector('.mn-tour-skip')) { return; }
                 var btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'mn-tour-skip';
-                btn.textContent = replay ? 'Закрыть' : 'Пропустить обучение';
+                btn.textContent = replay ? 'Закрыть' : (opts.parts ? 'Пропустить подсказки' : 'Пропустить обучение');
                 btn.addEventListener('click', skip);
                 popover.wrapper.appendChild(btn);
             },
             onDestroyed: function () {
                 current = null;
+                if (opts.parts) {
+                    opts.restore();
+                    if (!replay) { saveSeen(opts.parts.join(',')); }
+                    return;
+                }
                 if (skipped) { return; }
 
                 // дошёл до конца → запоминаем страницу
@@ -302,6 +316,54 @@
         startTour(key, flow.replay, { from: from, resumed: true });
     }
 
+    // Журнал загружается асинхронно и меняет экраны без перехода на другую страницу.
+    function initTrack(root, helpBtn) {
+        var levels = ['track-basic', 'track-plan', 'track-application'];
+        var unlocked = levels.slice(0, Number(root.dataset.level));
+
+        function screen() {
+            if (!unlocked.length) { return 'locked'; }
+            var visible = root.querySelector('[data-screen]:not([hidden])');
+            if (visible) { return visible.id.slice('journal-'.length); }
+            return root.querySelector('#journal-retry:not([hidden])') ? 'error' : '';
+        }
+
+        function run(replay) {
+            var name = screen();
+            if (current || !name || (!replay && (!cfg.enabled || name !== 'week'))) { return; }
+            var parts = name === 'week' ? unlocked.filter(function (part) {
+                return replay || cfg.seen.indexOf(part) === -1;
+            }) : ['track-' + name];
+            if (!parts.length) { return; }
+
+            var panel = root.closest('.mn-app-page-content');
+            var position = panel && panel.scrollTop;
+            var plan = root.querySelector('.journal-plan');
+            var wasOpen = plan && plan.open;
+            if (plan && (parts.includes('track-plan') || parts.includes('track-application'))) {
+                plan.open = true;
+            }
+            startTour('track', replay, {
+                parts: parts,
+                restore: function () {
+                    if (plan) { plan.open = wasOpen; }
+                    if (panel) { panel.scrollTop = position; }
+                }
+            });
+        }
+
+        function ready() {
+            if (helpBtn) { helpBtn.disabled = !screen(); }
+            run(false);
+        }
+
+        if (helpBtn) {
+            helpBtn.addEventListener('click', function () { run(true); });
+        }
+        root.addEventListener('mn-track-screen', ready);
+        ready();
+    }
+
     // ---------- Инициализация ----------
 
     function init() {
@@ -309,6 +371,11 @@
 
         // На карте «?» запускает полный маршрут туториала, на остальных разделах — их тур.
         var helpBtn = document.getElementById('mn-tutorial-help');
+        var track = document.querySelector('.mn-track[data-level]');
+        if (track) {
+            initTrack(track, helpBtn);
+            return;
+        }
         if (helpBtn) {
             helpBtn.addEventListener('click', function () {
                 var currentPage = detectPage() || 'game';

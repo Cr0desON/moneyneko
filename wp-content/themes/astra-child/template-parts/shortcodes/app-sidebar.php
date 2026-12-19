@@ -83,7 +83,7 @@ if ( $streak_last_two < 11 || $streak_last_two > 14 ) {
         </a>
     </nav>
 
-    <?php if ( is_user_logged_in() && 'track' !== $active_page ) : ?>
+    <?php if ( is_user_logged_in() ) : ?>
         <button type="button" id="mn-tutorial-help" class="mn-tutorial-help" title="Показать обучение" aria-label="Показать обучение">?</button>
     <?php endif; ?>
 </aside>
