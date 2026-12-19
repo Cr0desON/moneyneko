@@ -11,6 +11,10 @@ namespace MoneyNeko\Track;
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/includes/install.php';
+require_once __DIR__ . '/includes/access.php';
+if ( is_admin() ) {
+    require_once __DIR__ . '/includes/settings.php';
+}
 
 register_activation_hook( __FILE__, __NAMESPACE__ . '\activate' );
 add_action( 'plugins_loaded', __NAMESPACE__ . '\maybe_upgrade' );
