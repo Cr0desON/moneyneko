@@ -1,6 +1,20 @@
 (function () {
     'use strict';
 
+    function formatQuestionCounter() {
+        if (!window.mnTutorTopbar?.isQuiz || !/^ru(-|$)/i.test(document.documentElement.lang)) return;
+
+        document.querySelectorAll('.quiz-qno .tutor-quiz-question-counter').forEach(function (counter) {
+            var label = counter.previousElementSibling;
+            var total = counter.firstElementChild?.nextSibling;
+            if (!label || total?.nodeType !== Node.TEXT_NODE || !/^\s*\/\s*\d+\s*$/.test(total.data)) return;
+
+            // Tutor обновляет номер в первом span при переходах между вопросами.
+            label.textContent = 'Вопрос';
+            total.data = total.data.replace(/^\s*\/\s*/, ' из ');
+        });
+    }
+
     function closeSidebar() {
         document.body.classList.remove('mn-toc-open');
         document.body.classList.remove('tutor-overflow-hidden');
@@ -12,6 +26,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        formatQuestionCounter();
         var headers = document.querySelectorAll(
             '.tutor-course-topic-single-header, .tutor-single-page-top-bar'
         );
