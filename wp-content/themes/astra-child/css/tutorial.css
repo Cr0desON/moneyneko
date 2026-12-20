@@ -162,6 +162,8 @@
     }
 }
 
+/* При повороте экрана ширина не должна зависеть от прежних координат окна. */
+.driver-popover.mn-tour-track { width: min(360px, calc(100vw - 32px)); }
 .mn-tour-track .driver-popover-footer { align-items: center; }
 .driver-popover.mn-tour-track button.mn-tour-skip {
     color: #536575;

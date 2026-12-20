@@ -282,7 +282,6 @@
             steps: steps,
             popoverClass: opts.parts ? 'mn-tour-popover mn-tour-track' : 'mn-tour-popover',
             popoverOffset: opts.parts ? 16 : 10,
-            onHighlightStarted: opts.reveal,
             showProgress: steps.length > 1 && !opts.resumed, // после возврата считать «1 / 2» не имеет смысла
             progressText: '{{current}} / {{total}}',
             allowClose: false,                // выход только через «Пропустить» / «Закрыть»
@@ -302,6 +301,7 @@
                 btn.textContent = replay ? 'Закрыть' : (opts.parts ? 'Пропустить подсказки' : 'Пропустить обучение');
                 btn.addEventListener('click', skip);
                 popover.wrapper.appendChild(btn);
+                if (opts.layout) { opts.layout(tour, popover.wrapper); }
             },
             onDestroyed: function () {
                 current = null;
@@ -358,26 +358,58 @@
             if (plan && (parts.includes('track-plan') || parts.includes('track-application'))) {
                 plan.open = true;
             }
+
+            var nav = document.querySelector('.mn-game-sidebar-nav');
+            var popup;
+
+            // Driver.js учитывает высоту окна целиком, включая фиксированное меню.
+            function layout(tour, wrapper) {
+                popup = wrapper;
+                var element = tour.getActiveElement();
+                if (!panel || !element) { return; }
+                var bounds = panel.getBoundingClientRect();
+                var mobile = nav && getComputedStyle(nav).position === 'fixed';
+                var bottom = mobile ? Math.min(bounds.bottom, nav.getBoundingClientRect().top) : bounds.bottom;
+                var rect = element.getBoundingClientRect();
+                if (rect.top < bounds.top + 12 || rect.bottom > bottom - 12) {
+                    panel.scrollTop += rect.top - bounds.top - 24;
+                    rect = element.getBoundingClientRect();
+                }
+
+                var step = tour.getActiveStep();
+                step.popover.side = 'bottom';
+                popup.style.maxHeight = '';
+                popup.style.overflowY = '';
+                if (!mobile) { return; }
+
+                // Оставляем место под рамку подсветки, стрелку и тень подсказки.
+                var gap = 34;
+                var above = rect.top - gap;
+                var below = bottom - rect.bottom - gap;
+                var height = popup.getBoundingClientRect().height;
+                if (height > below && above > below) { step.popover.side = 'top'; }
+                if (height > Math.max(above, below)) {
+                    popup.style.maxHeight = Math.floor(Math.max(above, below)) + 'px';
+                    popup.style.overflowY = 'auto';
+                }
+            }
+
+            function resize() {
+                if (!current || !popup) { return; }
+                layout(current, popup);
+                current.refresh();
+            }
+
             startTour('track', replay, {
                 parts: parts,
-                // Driver.js проверяет окно целиком. Журнал прокручивается внутри
-                // панели, часть которой на телефоне занимает нижнее меню.
-                reveal: function (element) {
-                    if (!panel || !element) { return; }
-                    var bounds = panel.getBoundingClientRect();
-                    var nav = document.querySelector('.mn-game-sidebar-nav');
-                    var bottom = nav && getComputedStyle(nav).position === 'fixed'
-                        ? nav.getBoundingClientRect().top : bounds.bottom;
-                    var rect = element.getBoundingClientRect();
-                    if (rect.top < bounds.top + 12 || rect.bottom > bottom - 12) {
-                        panel.scrollTop += rect.top - bounds.top - 24;
-                    }
-                },
+                layout: layout,
                 restore: function () {
+                    window.removeEventListener('resize', resize);
                     if (plan) { plan.open = wasOpen; }
                     if (panel) { panel.scrollTop = position; }
                 }
             });
+            if (current) { window.addEventListener('resize', resize); }
         }
 
         function ready() {
