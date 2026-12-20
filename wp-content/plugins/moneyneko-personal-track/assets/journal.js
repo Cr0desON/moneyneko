@@ -35,10 +35,19 @@
         const raw = input.value.trim().replace(/\s/g, '').replace(',', '.');
         const [whole, fraction = ''] = raw.split('.');
         const amount = Number(whole + fraction.padEnd(2, '0'));
-        const valid = /^\d+(?:\.\d{1,2})?$/.test(raw) && Number.isSafeInteger(amount) && (amount > 0 || allowZero);
-        input.setCustomValidity(valid ? '' : (allowZero ? 'Укажи сумму от нуля, например 250,50.' : 'Укажи сумму больше нуля, например 250,50.'));
-        if (!valid) input.reportValidity();
-        return valid ? amount : null;
+        let error = '';
+        if (!/^-?\d+(?:\.\d+)?$/.test(raw)) {
+            error = 'Введи сумму цифрами, например 250,50.';
+        } else if (fraction.length > 2) {
+            error = 'После запятой можно указать не больше двух цифр.';
+        } else if (raw.startsWith('-') || (!allowZero && amount === 0)) {
+            error = allowZero ? 'Сумма не может быть отрицательной.' : 'Укажи сумму больше нуля.';
+        } else if (!Number.isSafeInteger(amount)) {
+            error = 'Максимальная сумма — ' + money(Number.MAX_SAFE_INTEGER) + '.';
+        }
+        input.setCustomValidity(error);
+        if (error) input.reportValidity();
+        return error ? null : amount;
     }
 
     function rubles(amount) {
