@@ -213,6 +213,7 @@
         opts = opts || {};
         var page    = pageOf(key);
         var skipped = false;
+        var finished = false;
         var tour;
 
         // Перед уходом по ссылке-шагу: либо запоминаем, где вернуться, либо отмечаем страницу пройденной
@@ -240,6 +241,29 @@
         }
 
         if (current) { current.destroy(); }
+
+        function finishPage() {
+            if (skipped || finished) { return; }
+            finished = true;
+            markPageDone(page, replay);
+
+            var flow = getFlow();
+            if (opts.returning && flow && flow.phase === 'out') {
+                flow.phase = 'back';
+                setFlow(flow);
+                window.location.href = flow.url;
+            }
+        }
+
+        // При быстром клике до конца первой анимации Driver.js может
+        // закрыть окно без onDestroyed. Ссылки со своим переходом не трогаем.
+        var last = steps[steps.length - 1].popover;
+        if (opts.returning && !last.onNextClick) {
+            last.onNextClick = function () {
+                finishPage();
+                tour.destroy();
+            };
+        }
 
         function skip() {
             if (opts.parts) {
@@ -286,18 +310,7 @@
                     if (!replay) { saveSeen(opts.parts.join(',')); }
                     return;
                 }
-                if (skipped) { return; }
-
-                // дошёл до конца → запоминаем страницу
-                markPageDone(page, replay);
-
-                // это была страница, куда мы ходили «в гости» — возвращаемся и продолжаем тур
-                var flow = getFlow();
-                if (opts.returning && flow && flow.phase === 'out') {
-                    flow.phase = 'back';
-                    setFlow(flow);
-                    window.location.href = flow.url;
-                }
+                finishPage();
             }
         });
 
