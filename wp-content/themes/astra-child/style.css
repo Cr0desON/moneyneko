@@ -348,6 +348,40 @@ body.tutor-lms {
     box-sizing: border-box !important;
 }
 
+/* В карточке с зачётом повторная попытка слева, переход на карту справа. */
+.tutor-quiz-wrap:has(> .mn-quiz-next) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+}
+.tutor-quiz-wrap:has(> .mn-quiz-next) > :not(.tutor-quiz-btn-grp, .mn-quiz-next) {
+    grid-column: 1 / -1;
+}
+.tutor-quiz-wrap > .mn-quiz-next {
+    grid-column: 2;
+    justify-self: end;
+    align-self: stretch;
+}
+@media (max-width: 768px) {
+    .tutor-quiz-wrap:has(> .mn-quiz-next) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .tutor-quiz-wrap > .mn-quiz-next {
+        grid-column: 1;
+    }
+    .tutor-quiz-wrap:has(> .mn-quiz-next) :is(#tutor-start-quiz, .start-quiz-btn) {
+        width: 100%;
+    }
+    .tutor-quiz-wrap:has(> .mn-quiz-next) :is(.start-quiz-btn, .mn-quiz-next) {
+        padding-inline: 8px !important;
+        min-height: 60px;
+    }
+    .tutor-quiz-wrap > .tutor-quiz-btn-grp + .mn-quiz-next {
+        margin-top: 16px !important;
+    }
+}
+
 /* Канцелярские кнопки для тестов */
 .tutor-quiz-wrapper::before, .tutor-quiz-wrapper::after,
 .tutor-single-quiz-wrapper::before, .tutor-single-quiz-wrapper::after,

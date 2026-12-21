@@ -1,0 +1,168 @@
+.mn-app-main .mn-app-page-content.mn-app-page-content--track {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(22px, 5vh, 60px) clamp(16px, 4vw, 64px);
+}
+
+.mn-track {
+    --ink: #22354b;
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 700px;
+    margin: auto;
+    padding: 34px clamp(22px, 4vw, 52px) 38px;
+    background: #fffefa;
+    border: 2px solid var(--ink);
+    border-radius: 20px 34px 22px 30px;
+    box-shadow: 5px 6px 0 #23364b26;
+    text-align: center;
+    font: 17px/1.45 'Balsamiq Sans', sans-serif;
+    color: var(--ink);
+}
+
+.mn-track::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: calc(50% - 8px);
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: #fb5959;
+    box-shadow: 1px 3px 0 #22354b40;
+}
+
+.mn-track svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.mn-track__hero {
+    position: relative;
+    width: clamp(110px, 17vh, 144px);
+    margin: 0 auto 8px;
+}
+
+.mn-track__hero img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+}
+
+.mn-track__hero svg {
+    position: absolute;
+    width: 32%;
+    top: 0;
+    right: -15%;
+    stroke: #e9a225;
+    stroke-width: 4;
+}
+
+.mn-track #mn-track-title {
+    text-wrap: balance;
+    margin: 0 0 10px;
+    font: 700 clamp(26px, 3.2vw, 38px)/1.14 'Balsamiq Sans', sans-serif;
+    color: var(--ink);
+}
+
+.mn-track .mn-track__intro {
+    margin: 0 auto;
+    max-width: 490px;
+    color: #48596b;
+    text-wrap: balance;
+}
+
+.mn-track ul {
+    display: grid;
+    gap: 14px;
+    margin: 26px auto;
+    padding: 0;
+    text-align: left;
+    list-style: none;
+}
+
+.mn-track ul > li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1.25;
+}
+
+.mn-track__features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mn-track__features svg {
+    box-sizing: border-box;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    padding: 8px;
+    border-radius: 12px;
+    background: #d7eee3;
+}
+
+.mn-track__features li:nth-child(2) svg { background: #ffdfd4; }
+.mn-track__features li:nth-child(3) svg { background: #dceaff; }
+.mn-track__features li:nth-child(4) svg { background: #ffedba; }
+
+.mn-track__hint {
+    margin: 0 auto 26px;
+    padding: 16px 20px;
+    background: #fff3d4;
+    border-radius: 14px;
+    text-wrap: balance;
+}
+
+.mn-track__hint strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 19px;
+}
+
+.mn-track a.mn-track__return {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 24px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 3px 4px 0 var(--ink);
+    background: #3864d9;
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.mn-track__return svg { width: 21px; height: 21px; flex: none; }
+.mn-track a.mn-track__return:hover,
+.mn-track a.mn-track__return:focus-visible { background: #294db5; color: white; }
+.mn-track a.mn-track__return:active { transform: translate(2px, 2px); box-shadow: 1px 2px 0 var(--ink); }
+
+@media (max-width: 840px) {
+    .mn-track .mn-track__features { grid-template-columns: 1fr; width: fit-content; }
+    .mn-track ul { gap: 10px; margin-block: 20px; }
+    .mn-track .mn-track__features svg { width: 32px; height: 32px; padding: 6px; }
+}
+
+@media (max-width: 520px) {
+    .mn-app-main .mn-app-page-content.mn-app-page-content--track { padding: 14px 12px calc(92px + env(safe-area-inset-bottom)); scrollbar-gutter: auto; }
+    .mn-track { padding: 28px 14px 24px; font-size: 15px; }
+    .mn-track__hero { width: clamp(76px, 12vh, 110px); }
+    .mn-track ul > li { font-size: 15px; }
+    .mn-track__hint { padding: 12px; margin-bottom: 18px; }
+    .mn-track__hint strong { font-size: 17px; }
+    .mn-track a.mn-track__return { padding: 11px 16px; }
+}

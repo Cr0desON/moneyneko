@@ -30,12 +30,12 @@ function moneyneko_enqueue_styles() {
         }
     }
 
-    // Общая оболочка карты, профиля, лидерборда и комнаты кота.
+    // Общая навигация игровых разделов.
     $has_app_shell = false;
     if ( is_singular() ) {
         $post = get_post();
         if ( $post ) {
-            foreach ( array( 'custom_homepage', 'custom_user_profile', 'custom_leaderboard', 'moneyneko_cat_room' ) as $app_shortcode ) {
+            foreach ( array( 'custom_homepage', 'custom_user_profile', 'custom_leaderboard', 'moneyneko_cat_room', 'mn_personal_track' ) as $app_shortcode ) {
                 if ( has_shortcode( $post->post_content, $app_shortcode ) ) {
                     $has_app_shell = true;
                     break;

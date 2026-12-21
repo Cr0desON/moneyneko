@@ -214,6 +214,74 @@ body:has(.mn-game-map-page) {
     font-weight: 700;
 }
 
+.mn-game-sidebar .mn-track-link {
+    position: relative;
+}
+
+.mn-game-sidebar .mn-track-link.is-locked {
+    color: #665f54 !important;
+}
+
+.mn-game-sidebar .mn-track-link .mn-track-lock {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+    margin-left: auto;
+}
+
+.mn-track-new {
+    margin-left: auto;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: #d3f0e2;
+    color: #175642;
+    font-size: 12px;
+}
+
+@media (min-width: 521px) {
+    .mn-game-sidebar:has(.mn-track-link) {
+        min-height: 0;
+        overflow-y: auto;
+    }
+    .mn-game-sidebar:has(.mn-track-link) .mn-game-sidebar-nav {
+        padding-bottom: 12px;
+    }
+}
+
+@media (min-width: 521px) and (max-width: 1060px) {
+    .mn-game-sidebar .mn-sidebar-link.mn-track-link {
+        gap: 6px;
+        padding-inline: 5px;
+    }
+    .mn-track-new {
+        padding-inline: 3px;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 520px) {
+    .mn-game-sidebar .mn-track-link .mn-track-lock,
+    .mn-game-sidebar .mn-track-link .mn-track-new {
+        position: absolute;
+        top: 3px;
+        left: calc(50% + 9px);
+        width: 13px;
+        height: 13px;
+    }
+    .mn-game-sidebar .mn-track-link .mn-track-new {
+        width: 9px;
+        height: 9px;
+        padding: 0;
+        font-size: 0;
+        background: #148460;
+        border-radius: 50%;
+    }
+    .mn-game-sidebar-nav:has(.mn-track-link) .mn-sidebar-link {
+        justify-content: flex-start;
+        padding-top: 7px;
+    }
+}
+
 /* Кнопка обучения — часть сайдбара, а не плавающий элемент поверх карты. */
 .mn-game-sidebar .mn-tutorial-help {
     position: static !important;
