@@ -23,6 +23,7 @@ function can_access( $request ) {
 add_action( 'rest_api_init', function () {
     foreach ( array(
         array( '/visit', 'POST', 'record_visit' ),
+        array( '/opening', 'PUT', 'save_opening' ),
         array( '/goal', 'PUT', 'save_goal' ),
         array( '/plan', 'PUT', 'save_plan' ),
         array( '/review', 'PUT', 'save_review' ),
@@ -33,7 +34,13 @@ add_action( 'rest_api_init', function () {
     ) as $endpoint ) {
         register_rest_route( API, $endpoint[0], array(
             'methods'             => $endpoint[1],
-            'callback'            => __NAMESPACE__ . '\\' . $endpoint[2],
+            'callback'            => static function ( $request ) use ( $endpoint ) {
+                $callback = __NAMESPACE__ . '\\' . $endpoint[2];
+                if ( in_array( $endpoint[2], array( 'write_transaction', 'save_opening', 'save_goal', 'save_plan', 'save_review' ), true ) ) {
+                    return wallet_write( $callback, $request );
+                }
+                return $callback( $request );
+            },
             'permission_callback' => __NAMESPACE__ . '\can_access',
         ) );
     }
@@ -115,6 +122,10 @@ function read_week( $request ) {
     $goal = current_goal();
     if ( is_wp_error( $goal ) ) {
         return $goal;
+    }
+    $week['wallet'] = wallet_state();
+    if ( is_wp_error( $week['wallet'] ) ) {
+        return $week['wallet'];
     }
     $week['goal'] = $goal;
     $week['intro'] = ! $goal && ! get_user_meta( get_current_user_id(), '_mn_track_intro_' . access()['course'], true );
