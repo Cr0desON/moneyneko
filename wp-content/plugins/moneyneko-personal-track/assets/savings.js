@@ -81,8 +81,8 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
         const amount = field.disabled ? week.goal.saved : readMoney(field);
         if (amount === null) return;
         if (!field.disabled && amount > limit) {
-            choose(limit);
-            get('transfer-note').textContent = 'Подставили максимально доступную сумму. Проверь её перед подтверждением.';
+            field.setCustomValidity('Максимум ' + money(limit) + '. Нажми «Всё» или введи меньшую сумму.');
+            field.reportValidity();
             return;
         }
         dialog.close();
@@ -117,8 +117,12 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
         get('deposit').disabled = wallet.today <= 0;
         get('withdraw').disabled = !goal.saved;
         const note = wallet.today <= 0 && goal.saved < goal.target ? ' Для пополнения нужен положительный баланс.' : '';
-        get('remaining').textContent = 'До цели ' + money(Math.max(0, goal.target - goal.saved))
-            + ' · Накопления на сегодня.' + note;
+        get('remaining').textContent = goal.saved < goal.target
+            ? 'Осталось накопить ' + money(goal.target - goal.saved) + '.' + note
+            : 'Вся сумма в копилке.';
+        if (week.start > week.today || week.end < week.today) {
+            get('remaining').textContent += ' Накопления показаны на сегодня.';
+        }
     }
 
     return { render };

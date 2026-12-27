@@ -182,7 +182,7 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
 
     function expenseSummary({ vs_plan: margin, vs_prior: saving }) {
         if (margin > 0) return 'План выполнен! Потрачено на ' + money(margin) + ' меньше плана и на '
-            + money(saving) + ' меньше прошлой недели.';
+            + money(saving) + ' меньше, чем на прошлой неделе.';
         if (margin === 0) return 'Точно по плану! Расходы снизились на ' + money(saving) + '.';
         const excess = 'План превышен на ' + money(-margin) + '. ';
         if (saving > 0) return excess + 'При этом расходы сократились на ' + money(saving) + '.';
@@ -208,7 +208,8 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         get('expected').textContent = money(plan.target);
         get('actual').textContent = week.entries.length ? money(comparison.actual) : 'Нет записей';
         get('difference').textContent = week.entries.length
-            ? expenses ? expenseSummary(comparison) : compare(comparison.vs_plan, 'плана') + '. ' + compare(comparison.vs_prior, 'остатка прошлой недели') + '.'
+            ? (expenses ? expenseSummary(comparison)
+                : compare(comparison.vs_plan, 'плана') + '. ' + compare(comparison.vs_prior, 'остатка прошлой недели') + '.')
             : 'Добавь фактические доходы и расходы через «＋ Добавить».';
         renderReview();
     }

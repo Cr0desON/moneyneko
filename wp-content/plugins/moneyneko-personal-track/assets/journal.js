@@ -179,7 +179,7 @@
 
     function describeForecast(goal) {
         const forecast = goal.forecast;
-        if (forecast.status === 'reached') return 'Цель достигнута! Вся сумма уже отложена.';
+        if (forecast.status === 'reached') return '';
         if (forecast.status === 'empty') return 'Для прогноза нужны записи хотя бы за два дня этого месяца или за каждую из четырёх прошлых недель.';
         const source = forecast.source === 'weeks' ? 'за последние четыре полные недели' : 'за текущий месяц';
         if (forecast.status === 'shortfall') {
@@ -200,7 +200,7 @@
         get('choose').textContent = goal ? 'Изменить цель' : 'Добавить цель';
         get('goal-title').textContent = goal ? goal.title + ' — ' + money(goal.saved) + ' из ' + money(goal.target) : 'Моя цель';
         get('progress').hidden = !goal;
-        get('forecast').hidden = !goal;
+        get('forecast').hidden = !goal || goal.saved >= goal.target;
         if (!goal) return;
         get('percent').value = goal.percent;
         get('deadline').textContent = goal.percent + '% · ' + describeDeadline(goal);
@@ -387,7 +387,7 @@
         row.insertCell().textContent = entry.kind === 'spend' ? 'Из копилки' : 'Накопления';
         const amount = row.insertCell();
         const positive = ['withdraw', 'close'].includes(entry.kind);
-        amount.textContent = (positive ? '+ ' : '− ') + money(entry.amount);
+        amount.textContent = (Number(entry.amount) ? (positive ? '+ ' : '− ') : '') + money(entry.amount);
         if (positive) amount.className = 'journal-positive';
         row.className = 'journal-transfer-row';
     }

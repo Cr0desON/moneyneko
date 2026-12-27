@@ -341,7 +341,6 @@
     .mn-journal .journal-goal:has(#journal-progress:not([hidden])) { grid-template-columns: 1fr; }
     .mn-journal #journal-choose { justify-self: start; }
     .mn-journal #journal-forecast { font-size: 14px; }
-    .mn-journal .journal-progress:has(#journal-progress:not([hidden])) + button { grid-row: 3; }
     .mn-journal .journal-form { grid-template-columns: 1fr; gap: 15px; }
     .mn-journal .journal-head { margin: 0 0 12px; }
     .mn-journal .journal-head svg { width: 38px; height: 38px; }
@@ -403,7 +402,12 @@
 .mn-journal #journal-savings { gap: 8px 18px; }
 .mn-journal #journal-savings button { margin: 0; }
 @container (max-width: 510px) {
-    .mn-journal .journal-progress:has(#journal-progress:not([hidden])) + button { grid-row: auto; }
+    .mn-journal .journal-goal { grid-template-columns: minmax(0, 1fr); }
+    .mn-journal #journal-choose { padding: 6px 10px; min-height: 36px; }
+    .mn-journal #journal-savings { gap: 4px 14px; }
+    .mn-journal #journal-savings button { min-height: 42px; }
+    .mn-journal .journal-preview span { flex-wrap: wrap; gap: 2px 6px; }
+    .mn-journal .journal-dialog .journal-actions { gap: 8px; }
 }
 
 .mn-journal .journal-transfer-row { background: #f3f8fa; }
@@ -423,3 +427,11 @@
 @container (max-width: 430px) {
     .mn-journal .journal-celebration { grid-template-columns: 1fr; }
 }
+
+.mn-journal :is(.journal-dialog, .journal-goal, .journal-plan) button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.mn-journal #journal-withdraw:disabled { background: transparent; opacity: .7; }
+.mn-journal .journal-dialog:not([open]) { display: none; }
+.mn-journal .journal-dialog .journal-actions .journal-back { margin-bottom: 0; }
