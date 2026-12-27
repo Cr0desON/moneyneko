@@ -21,6 +21,7 @@ defined( 'ABSPATH' ) || exit;
     <div id="journal-error" role="alert" hidden></div>
     <button type="button" id="journal-retry" hidden>Попробовать ещё раз</button>
     <?php include __DIR__ . '/goal.php'; ?>
+    <?php include __DIR__ . '/savings.php'; ?>
     <div id="journal-opening" data-screen hidden>
         <h2 tabindex="-1">Сколько денег было до первой записи?</h2>
         <p>Укажи свободные деньги на момент начала учёта. Не включай накопления на цель и доходы, которые уже есть в таблице.</p>
@@ -82,10 +83,14 @@ defined( 'ABSPATH' ) || exit;
                 <div id="journal-progress" hidden>
                     <progress id="journal-percent" max="100" aria-label="Прогресс накоплений"></progress>
                     <span id="journal-deadline"></span>
-                    <small class="journal-savings-hint">Накопления учитываются отдельно от доступного баланса.</small>
+                    <small class="journal-savings-hint" id="journal-remaining"></small>
                 </div>
             </div>
             <button type="button" id="journal-choose">Добавить цель</button>
+            <div class="journal-actions" id="journal-savings" hidden>
+                <button type="button" id="journal-deposit">＋ Отложить деньги</button>
+                <button type="button" id="journal-withdraw" class="journal-back">Вернуть на баланс</button>
+            </div>
             <p id="journal-forecast" hidden></p>
         </div>
         <?php if ( $state['level'] >= APPLICATION ) : ?>

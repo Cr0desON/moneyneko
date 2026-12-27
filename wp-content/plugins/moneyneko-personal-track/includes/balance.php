@@ -115,6 +115,7 @@ function week_wallet( $week, $state ) {
     $owner = owner();
     $today = current_time( 'Y-m-d' );
     $before = parse_day( $week['start'] )->modify( '-1 day' )->format( 'Y-m-d' );
+    $state['request_id'] = wp_generate_uuid4();
     $state['before'] = available_on( $before, $state['opening'] );
     $state['today'] = available_on( $today, $state['opening'] );
     if ( is_wp_error( $state['before'] ) || is_wp_error( $state['today'] ) ) {

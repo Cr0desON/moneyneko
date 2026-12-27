@@ -15,6 +15,7 @@
     let editing;
     let introShown = false;
     const goalForm = get('goal');
+    const savings = window.mnTrackSavings({ get, money, rubles, readMoney, save });
     const planning = window.mnTrackPlanning?.({ get, money, rubles, range, date, readMoney, save, loadWeek });
 
     function show(screen) {
@@ -191,6 +192,7 @@
     }
 
     function renderGoal() {
+        savings.render(week);
         const goal = week.goal;
         get('choose').textContent = goal ? 'Изменить цель' : 'Добавить цель';
         get('goal-title').textContent = goal ? goal.title + ' — ' + money(goal.saved) + ' из ' + money(goal.target) : 'Моя цель';

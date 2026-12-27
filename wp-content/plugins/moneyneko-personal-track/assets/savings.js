@@ -1,0 +1,87 @@
+'use strict';
+
+window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
+    const dialog = get('transfer');
+    const form = get('transfer-form');
+    const field = form.elements.amount;
+    let week, kind, limit;
+
+    function preview() {
+        const raw = field.value.trim().replace(/\s/g, '').replace(',', '.');
+        const [whole, fraction = ''] = raw.split('.');
+        const amount = Number(whole + fraction.padEnd(2, '0'));
+        const ok = /^\d+(?:\.\d{1,2})?$/.test(raw) && amount > 0 && amount <= limit;
+        const change = kind === 'deposit' ? amount : -amount;
+        get('after-wallet').textContent = ok ? money(week.wallet.today - change) : '—';
+        get('after-goal').textContent = ok ? money(week.goal.saved + change) : '—';
+        get('transfer-note').textContent = amount > limit ? 'Можно перевести не больше ' + money(limit) + '.'
+            : 'Перевод пройдёт сегодняшней датой и не повлияет на доходы или расходы.';
+    }
+
+    function choose(amount) {
+        field.value = rubles(amount);
+        field.setCustomValidity('');
+        preview();
+    }
+
+    function open(action) {
+        const { goal, wallet } = week;
+        kind = action;
+        const deposit = kind === 'deposit';
+        limit = deposit ? Math.min(wallet.today, goal.target - goal.saved) : goal.saved;
+        if (limit <= 0) return;
+        get('transfer-heading').textContent = (deposit ? 'Отложить на цель' : 'Вернуть с цели') + ' «' + goal.title + '»';
+        get('limit').textContent = 'Доступно сегодня ' + money(wallet.today) + ' · В копилке ' + money(goal.saved)
+            + (deposit ? ' · До цели ' + money(goal.target - goal.saved) : '');
+        get('confirm').textContent = deposit ? 'Отложить' : 'Вернуть';
+        field.value = '';
+        field.setCustomValidity('');
+        const quick = get('quick');
+        quick.replaceChildren();
+        for (const amount of [10000, 30000, 50000].filter(n => n < limit).concat(limit)) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = amount === limit ? 'Всё · ' + money(amount) : money(amount);
+            button.addEventListener('click', () => choose(amount));
+            quick.append(button);
+        }
+        preview();
+        dialog.showModal();
+    }
+
+    field.addEventListener('input', preview);
+    get('cancel').addEventListener('click', () => dialog.close());
+    get('deposit').addEventListener('click', () => open('deposit'));
+    get('withdraw').addEventListener('click', () => open('withdraw'));
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!dialog.open) return;
+        const amount = readMoney(field);
+        if (amount === null) return;
+        if (amount > limit) {
+            choose(limit);
+            get('transfer-note').textContent = 'Подставили максимально доступную сумму. Проверь её перед подтверждением.';
+            return;
+        }
+        dialog.close();
+        save(mnJournal.transfer, 'POST', {
+            amount, kind, goal_id: week.goal.id,
+            request_id: week.wallet.request_id, revision: week.wallet.revision
+        }, week.today);
+    });
+
+    function render(data) {
+        week = data;
+        const { goal, wallet } = week;
+        get('savings').hidden = !goal;
+        if (!goal) return;
+        get('deposit').hidden = goal.saved >= goal.target;
+        get('deposit').disabled = wallet.today <= 0;
+        get('withdraw').disabled = !goal.saved;
+        const note = wallet.today <= 0 && goal.saved < goal.target ? ' Для пополнения нужен положительный баланс.' : '';
+        get('remaining').textContent = 'До цели ' + money(Math.max(0, goal.target - goal.saved))
+            + ' · Накопления на сегодня.' + note;
+    }
+
+    return { render };
+};

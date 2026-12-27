@@ -374,3 +374,34 @@
 .mn-journal .journal-wallet-note small:empty { display: none; }
 .mn-journal .journal-balance { overflow-wrap: anywhere; }
 .mn-journal #journal-opening p { max-width: 62ch; margin-top: 16px; }
+
+.mn-journal button:disabled { background: #e4e9e9; color: #576367; cursor: default; box-shadow: none; }
+.mn-journal .journal-dialog {
+    box-sizing: border-box;
+    width: min(440px, 94vw);
+    max-width: none;
+    max-height: 90vh;
+    max-height: 90dvh;
+    margin: auto;
+    padding: clamp(16px, 5vw, 26px);
+    border: 1px solid #b6cabb;
+    border-radius: 20px;
+    background: #fffef9;
+    color: var(--ink);
+    box-shadow: 0 16px 54px #152b3e33;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+}
+.mn-journal .journal-dialog::backdrop { background: #162a3d66; }
+.mn-journal .journal-dialog p { margin: 12px 0; font-size: 15px; }
+.mn-journal .journal-dialog .journal-form { grid-template-columns: minmax(0,1fr); gap: 12px; margin-top: 16px; }
+.mn-journal .journal-dialog small { color: #435664; font-size: 14px; }
+.mn-journal .journal-preview { display: grid; gap: 6px; background: #e8f1df; border-radius: 12px; padding: 14px; font-size: 15px; }
+.mn-journal .journal-preview span { display: flex; justify-content: space-between; gap: 10px; }
+.mn-journal #journal-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.mn-journal #journal-quick button { font-size: 14px; padding: 6px 9px; background: #eef5eb; box-shadow: none; }
+.mn-journal #journal-savings { gap: 8px 18px; }
+.mn-journal #journal-savings button { margin: 0; }
+@container (max-width: 510px) {
+    .mn-journal .journal-progress:has(#journal-progress:not([hidden])) + button { grid-row: auto; }
+}
