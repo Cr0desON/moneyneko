@@ -91,6 +91,18 @@ defined( 'ABSPATH' ) || exit;
                 <button type="button" id="journal-deposit">＋ Отложить деньги</button>
                 <button type="button" id="journal-withdraw" class="journal-back">Вернуть на баланс</button>
             </div>
+            <div class="journal-celebration" id="journal-complete" hidden>
+                <?php $cat = is_file( ABSPATH . 'image/emotions/радость.png' ) ? '/image/emotions/радость.png' : '/image/funcat.png'; ?>
+                <img alt="Грош" src="<?php echo esc_url( home_url( $cat ) ); ?>" width="76" height="76">
+                <div>
+                    <h2>Ты достиг цели!</h2>
+                    <p>Пора осуществить задуманное. Если хочешь накопить больше, увеличь сумму цели.</p>
+                </div>
+                <div class="journal-actions">
+                    <button type="button" id="journal-spend">Использовать накопления</button>
+                    <button type="button" class="journal-back" id="journal-continue">Продолжить копить</button>
+                </div>
+            </div>
             <p id="journal-forecast" hidden></p>
         </div>
         <?php if ( $state['level'] >= APPLICATION ) : ?>
@@ -104,11 +116,11 @@ defined( 'ABSPATH' ) || exit;
             <h2>Записи за неделю</h2>
             <button type="button" id="journal-add">＋ Добавить</button>
         </div>
-        <table class="journal-table" aria-label="Доходы и расходы за неделю">
+        <table class="journal-table" aria-label="Операции за неделю">
             <thead><tr><th scope="col">Операция</th><th scope="col">Категория</th><th scope="col">Сумма</th></tr></thead>
             <tbody id="journal-rows"></tbody>
         </table>
-        <p id="journal-tip" hidden>Нажми на запись, чтобы изменить или удалить её.</p>
+        <p id="journal-tip" hidden>Нажми на доход или расход, чтобы изменить или удалить запись.</p>
         <details class="journal-plan">
             <summary>План и итоги</summary>
             <?php if ( $state['level'] < PLANNING ) : ?>

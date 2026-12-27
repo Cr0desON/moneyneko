@@ -405,3 +405,21 @@
 @container (max-width: 510px) {
     .mn-journal .journal-progress:has(#journal-progress:not([hidden])) + button { grid-row: auto; }
 }
+
+.mn-journal .journal-transfer-row { background: #f3f8fa; }
+.mn-journal #journal-close-goal { color: #983b37; }
+.mn-journal .journal-celebration {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0,1fr);
+    gap: 12px;
+    align-items: center;
+    background: #e8f1df;
+    padding: 16px;
+    border-radius: 12px;
+}
+.mn-journal .journal-celebration p { margin: 4px 0; font-size: 15px; }
+.mn-journal .journal-celebration img { width: 76px; height: auto; }
+@container (max-width: 430px) {
+    .mn-journal .journal-celebration { grid-template-columns: 1fr; }
+}

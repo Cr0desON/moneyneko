@@ -210,14 +210,22 @@
         fields.title.value = goal ? goal.title : title;
         fields.target.value = goal ? rubles(goal.target) : '';
         fields.deadline.value = goal ? goal.deadline : '';
-        fields.saved.closest('label').hidden = !!goal;
+        fields.saved.closest('label').hidden = !week.can_seed;
         fields.saved.value = '0';
+        get('close-goal').hidden = !goal;
+        get('goal-note').textContent = !week.can_seed ? 'Сумму накоплений можно менять через пополнение и возврат.'
+            : 'Укажи только накопления, которые не входят в начальный баланс.';
         fields.target.setCustomValidity('');
         fields.saved.setCustomValidity('');
         get('cancel-goal').textContent = goal ? '← В личный трек' : '← К выбору цели';
         show('parameters');
     }
 
+    get('continue').addEventListener('click', () => {
+        editGoal();
+        goalForm.elements.target.focus();
+        goalForm.elements.target.select();
+    });
     get('start').addEventListener('click', () => show('presets'));
     get('choose').addEventListener('click', () => week.goal ? editGoal() : show('presets'));
     get('cancel-goal').addEventListener('click', () => show(week.goal ? 'week' : 'presets'));
@@ -359,6 +367,22 @@
             : end !== today ? 'С учётом будущих записей к концу недели ' + money(end) : '';
     }
 
+    function renderTransfer(row, entry) {
+        const labels = { deposit: 'На цель', withdraw: 'Возврат с цели', close: 'Цель закрыта', spend: 'Покупка из копилки' };
+        const name = row.insertCell();
+        name.textContent = labels[entry.kind] + ' «' + entry.goal_title + '»';
+        const when = document.createElement('time');
+        when.dateTime = entry.occurred_on;
+        when.textContent = dates.format(date(entry.occurred_on));
+        name.append(when);
+        row.insertCell().textContent = entry.kind === 'spend' ? 'Из копилки' : 'Накопления';
+        const amount = row.insertCell();
+        const positive = ['withdraw', 'close'].includes(entry.kind);
+        amount.textContent = (positive ? '+ ' : '− ') + money(entry.amount);
+        if (positive) amount.className = 'journal-positive';
+        row.className = 'journal-transfer-row';
+    }
+
     function renderWeek() {
         renderWindow();
         renderWallet();
@@ -370,14 +394,19 @@
         const rows = get('rows');
         rows.replaceChildren();
         get('tip').hidden = !week.entries.length;
-        if (!week.entries.length) {
+        const operations = [...week.entries, ...week.wallet.history].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on));
+        if (!operations.length) {
             const empty = rows.insertRow().insertCell();
             empty.colSpan = 3;
             empty.className = 'journal-empty';
             empty.textContent = 'За эту неделю пока нет записей. Нажми «＋ Добавить», чтобы внести доход или расход.';
         }
-        for (const entry of week.entries) {
+        for (const entry of operations) {
             const row = rows.insertRow();
+            if (entry.goal_title !== undefined) {
+                renderTransfer(row, entry);
+                continue;
+            }
             const income = entry.kind === 'income';
             const name = row.insertCell();
             const button = document.createElement('button');

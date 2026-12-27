@@ -134,6 +134,7 @@ function read_week( $request ) {
         return $week['wallet'];
     }
     $week['goal'] = $goal;
+    $week['can_seed'] = ! $goal && can_seed_goal();
     $week['intro'] = ! $goal && ! get_user_meta( get_current_user_id(), '_mn_track_intro_' . access()['course'], true );
     $week['today'] = current_time( 'Y-m-d' );
     $week['window'] = $window;

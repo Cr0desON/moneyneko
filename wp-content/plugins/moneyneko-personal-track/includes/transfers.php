@@ -16,8 +16,8 @@ function save_transfer( $request, $state ) {
     $key = $data['request_id'] ?? '';
     $id = $data['goal_id'] ?? null;
     if ( ! is_string( $key ) || ! wp_is_uuid( $key, 4 ) || ! is_int( $id )
-        || ! in_array( $kind, array( 'deposit', 'withdraw' ), true )
-        || ! is_int( $amount ) || $amount <= 0 || $amount > MAX_CENTS ) {
+        || ! in_array( $kind, array( 'deposit', 'withdraw', 'spend', 'close' ), true )
+        || ! is_int( $amount ) || $amount < 0 || ( ! $amount && 'close' !== $kind ) || $amount > MAX_CENTS ) {
         return transfer_error( 'Проверь вид операции и сумму перевода.' );
     }
     $owner = owner();
@@ -42,6 +42,10 @@ function save_transfer( $request, $state ) {
         return stale_wallet();
     }
     $day = current_time( 'Y-m-d' );
+    $archive = in_array( $kind, array( 'close', 'spend' ), true );
+    if ( $archive && ( $amount !== $goal['saved'] || ( 'spend' === $kind && $amount < $goal['target'] ) ) ) {
+        return stale_wallet();
+    }
     if ( 'deposit' === $kind ) {
         $available = available_on( $day, $state['opening'] );
         if ( is_wp_error( $available ) ) {
@@ -61,12 +65,22 @@ function save_transfer( $request, $state ) {
         'request_id' => $key,
         'goal_id'    => $id,
         'goal_title' => $goal['title'],
-        'occurred_on'=> $day,
+        'occurred_on' => $day,
         'kind'       => $kind,
         'amount'     => $amount,
     );
+    if ( $archive ) {
+        $entry['goal_snapshot'] = wp_json_encode( $goal );
+        if ( false === $entry['goal_snapshot'] ) {
+            return storage_error();
+        }
+    }
     if ( ! $wpdb->insert( $table, $entry ) ) {
         return storage_error();
+    }
+    if ( $archive ) {
+        $deleted = $wpdb->delete( $wpdb->prefix . 'mn_track_goals', $owner + array( 'id' => $id ) );
+        return $deleted ? new \WP_REST_Response( null, 204 ) : storage_error();
     }
     $ok = $wpdb->update(
         $wpdb->prefix . 'mn_track_goals',

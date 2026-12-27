@@ -7,6 +7,7 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
     let week, kind, limit;
 
     function preview() {
+        if (kind === 'close' || kind === 'spend') return;
         const raw = field.value.trim().replace(/\s/g, '').replace(',', '.');
         const [whole, fraction = ''] = raw.split('.');
         const amount = Number(whole + fraction.padEnd(2, '0'));
@@ -27,6 +28,22 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
     function open(action) {
         const { goal, wallet } = week;
         kind = action;
+        const archive = kind === 'close' || kind === 'spend';
+        get('amount-label').hidden = field.disabled = archive;
+        get('quick').hidden = archive;
+        if (archive) {
+            const spend = kind === 'spend';
+            get('transfer-heading').textContent = (spend ? 'Использовать накопления' : 'Закрыть цель') + ' «' + goal.title + '»?';
+            get('limit').textContent = spend
+                ? 'Записать покупку на ' + money(goal.saved) + ' за счёт копилки? Доступный баланс не изменится.'
+                : 'Цель закроется. На баланс вернётся ' + money(goal.saved) + '.';
+            get('confirm').textContent = spend ? 'Подтвердить покупку' : 'Закрыть цель';
+            get('after-wallet').textContent = money(wallet.today + (spend ? 0 : goal.saved));
+            get('after-goal').textContent = money(0);
+            get('transfer-note').textContent = 'Операция сохранится в истории за сегодня. Отменить закрытие цели нельзя.';
+            dialog.showModal();
+            return;
+        }
         const deposit = kind === 'deposit';
         limit = deposit ? Math.min(wallet.today, goal.target - goal.saved) : goal.saved;
         if (limit <= 0) return;
@@ -49,6 +66,8 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
         dialog.showModal();
     }
 
+    get('spend').addEventListener('click', () => open('spend'));
+    get('close-goal').addEventListener('click', () => open('close'));
     field.addEventListener('input', preview);
     get('cancel').addEventListener('click', () => dialog.close());
     get('deposit').addEventListener('click', () => open('deposit'));
@@ -56,9 +75,9 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
     form.addEventListener('submit', event => {
         event.preventDefault();
         if (!dialog.open) return;
-        const amount = readMoney(field);
+        const amount = field.disabled ? week.goal.saved : readMoney(field);
         if (amount === null) return;
-        if (amount > limit) {
+        if (!field.disabled && amount > limit) {
             choose(limit);
             get('transfer-note').textContent = 'Подставили максимально доступную сумму. Проверь её перед подтверждением.';
             return;
@@ -74,6 +93,7 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
         week = data;
         const { goal, wallet } = week;
         get('savings').hidden = !goal;
+        get('complete').hidden = !goal || goal.saved < goal.target;
         if (!goal) return;
         get('deposit').hidden = goal.saved >= goal.target;
         get('deposit').disabled = wallet.today <= 0;

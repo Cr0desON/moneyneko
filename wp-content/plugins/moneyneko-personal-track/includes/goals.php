@@ -8,6 +8,18 @@ function dismiss_intro() {
     return new \WP_REST_Response( null, 204 );
 }
 
+// Внешние накопления вводятся один раз. После закрытия новой цели
+// повторное зачисление тех же средств через поле начальной суммы исключено.
+function can_seed_goal() {
+    global $wpdb;
+    $owner = owner();
+    $previous = $wpdb->get_var( $wpdb->prepare(
+        "SELECT id FROM {$wpdb->prefix}mn_track_transfers WHERE user_id = %d AND course_id = %d LIMIT 1",
+        $owner['user_id'], $owner['course_id']
+    ) );
+    return ! $previous && ! $wpdb->last_error;
+}
+
 function save_goal( $request, $state ) {
     global $wpdb;
     $data = $request->get_json_params();
@@ -21,6 +33,9 @@ function save_goal( $request, $state ) {
         return stale_wallet();
     }
     $saved = $goal ? (int) $goal['saved'] : ( $data['saved'] ?? 0 );
+    if ( ! $goal && $saved && ! can_seed_goal() ) {
+        return stale_wallet();
+    }
     $deadline = parse_day( $data['deadline'] ?? null );
     if ( ! $deadline || '' === $title || mb_strlen( $title, 'UTF-8' ) > 150
         || ! is_int( $target ) || $target <= 0 || $target > 9007199254740991

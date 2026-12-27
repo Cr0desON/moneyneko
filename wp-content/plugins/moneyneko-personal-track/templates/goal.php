@@ -34,7 +34,8 @@ defined( 'ABSPATH' ) || exit;
         </label>
         <div class="journal-actions">
             <button type="submit">Сохранить цель</button>
-            <small>Укажи только накопления, которые не входят в начальный баланс.</small>
+            <small id="journal-goal-note">Укажи только накопления, которые не входят в начальный баланс.</small>
+            <button type="button" class="journal-back" id="journal-close-goal" hidden>Закрыть цель</button>
         </div>
     </form>
 </div>
