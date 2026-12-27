@@ -52,8 +52,9 @@ function schedule_for( $start, $week ) {
             'plan'       => $previous['plan'],
             'comparison' => compare_week( $previous['plan'], $week ),
             'result'     => $previous['result'],
-            'changed'    => $previous['result'] && ( $previous['result']['income'] !== $week['income']
-                || $previous['result']['expenses'] !== $week['expenses'] ),
+            'changed'    => $previous['result'] && ( ! $week['entries']
+                || $previous['result']['expenses'] !== $week['expenses']
+                || ( ! expense_plan( $previous['plan'] ) && $previous['result']['income'] !== $week['income'] ) ),
         );
     }
     return $schedule;
@@ -64,6 +65,15 @@ function expense_plan( $plan ) {
 }
 
 function compare_week( $plan, $week ) {
+    // Положительное отклонение всегда означает улучшение.
+    if ( expense_plan( $plan ) ) {
+        return array(
+            'basis'    => 'expenses',
+            'actual'   => $week['expenses'],
+            'vs_plan'  => $plan['target'] - $week['expenses'],
+            'vs_prior' => $plan['baseline'] - $week['expenses'],
+        );
+    }
     return array(
         'actual'   => $week['balance'],
         'vs_plan'  => $week['balance'] - $plan['target'],

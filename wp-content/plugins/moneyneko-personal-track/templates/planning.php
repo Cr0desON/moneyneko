@@ -97,7 +97,7 @@ defined( 'ABSPATH' ) || exit;
             </form>
             <div id="journal-result" hidden>
                 <p id="journal-answers"></p>
-                <p>Твоя оценка экономии может отличаться от изменения остатка. На остаток влияют все доходы и расходы.</p>
+                <p>Твоя оценка экономии сохраняется отдельно. Для сравнения с планом используются записи в таблице.</p>
                 <div class="journal-task">
                     <strong>Следующее задание</strong>
                     <p id="journal-task"></p>

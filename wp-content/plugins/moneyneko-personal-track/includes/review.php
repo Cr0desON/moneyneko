@@ -13,6 +13,9 @@ const REASONS = array(
 
 function next_task( $comparison, $answers ) {
     if ( $answers['followed'] && $comparison['vs_prior'] > 0 && $comparison['vs_plan'] >= 0 ) {
+        if ( 'expenses' === ( $comparison['basis'] ?? '' ) ) {
+            return 'Расходы уложились в план. Попробуй применить удачное решение в бюджете на месяц.';
+        }
         return 'Остаток вырос, и план выполнен. Перенеси удачное решение в бюджет на месяц.';
     }
 

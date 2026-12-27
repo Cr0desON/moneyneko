@@ -180,6 +180,16 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
     get('cancel-review')?.addEventListener('click', () => renderReview());
     get('repeat')?.addEventListener('click', () => week.plan?.started ? loadWeek(next) : focus('plan'));
 
+    function expenseSummary({ vs_plan: margin, vs_prior: saving }) {
+        if (margin > 0) return 'План выполнен! Потрачено на ' + money(margin) + ' меньше плана и на '
+            + money(saving) + ' меньше прошлой недели.';
+        if (margin === 0) return 'Точно по плану! Расходы снизились на ' + money(saving) + '.';
+        const excess = 'План превышен на ' + money(-margin) + '. ';
+        if (saving > 0) return excess + 'При этом расходы сократились на ' + money(saving) + '.';
+        if (saving === 0) return excess + 'Расходы остались на уровне прошлой недели.';
+        return excess + 'Потрачено на ' + money(-saving) + ' больше, чем на прошлой неделе. Проверь, какие траты выросли.';
+    }
+
     function renderApplication() {
         if (!get('application')) return;
         const application = week.application;
@@ -188,16 +198,17 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         get('application').hidden = !application;
         if (!application) return;
         const { plan, comparison } = application;
+        const expenses = plan.basis === 'expenses';
         const done = application.result && !application.changed;
         get('reminder').textContent = done ? 'Итоги подведены. Посмотри следующее задание.'
-            : 'Плановый остаток — ' + money(plan.target) + '. Записывай все операции, даже незапланированные.';
-        get('review-period').textContent = 'Сравниваем остаток за ' + formatPeriod(week.start) + ' с планом по записям за ' + formatPeriod(plan.start) + '.';
+            : (expenses ? 'Бюджет расходов — ' : 'Плановый остаток — ') + money(plan.target) + '. Записывай все операции, даже незапланированные.';
+        get('review-period').textContent = (expenses ? 'Сравниваем расходы за ' : 'Сравниваем остаток по прежним правилам за ') + formatPeriod(week.start) + ' с планом по записям за ' + formatPeriod(plan.start) + '.';
         changes(get('changes'), plan);
         get('prior').textContent = money(plan.baseline);
         get('expected').textContent = money(plan.target);
         get('actual').textContent = week.entries.length ? money(comparison.actual) : 'Нет записей';
         get('difference').textContent = week.entries.length
-            ? compare(comparison.vs_plan, 'плана') + '. ' + compare(comparison.vs_prior, 'остатка прошлой недели') + '.'
+            ? expenses ? expenseSummary(comparison) : compare(comparison.vs_plan, 'плана') + '. ' + compare(comparison.vs_prior, 'остатка прошлой недели') + '.'
             : 'Добавь фактические доходы и расходы через «＋ Добавить».';
         renderReview();
     }
