@@ -54,6 +54,12 @@ function wallet_write( $callback, $request ) {
         if ( is_wp_error( $response ) ) {
             return $response;
         }
+        // Не позволяем переполнению сделать журнал недоступным при следующем чтении.
+        $updated = wallet_state();
+        if ( is_wp_error( $updated ) || is_wp_error( available_on( current_monday()->modify( '+13 days' )->format( 'Y-m-d' ), $updated['opening'] ) )
+            || is_wp_error( available_on( current_time( 'Y-m-d' ), $updated['opening'] ) ) ) {
+            return storage_error();
+        }
         if ( ! $wpdb->update( $table, array( 'revision' => $state['revision'] + 1 ), $owner + array( 'revision' => $state['revision'] ) )
             || false === $wpdb->query( 'COMMIT' ) ) {
             return storage_error();

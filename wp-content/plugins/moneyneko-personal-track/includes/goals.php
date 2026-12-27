@@ -108,10 +108,14 @@ function current_goal() {
         return storage_error();
     }
 
+    // Только реальные доходы и расходы. Начальный баланс и переводы уже
+    // учтены в доступных деньгах и накоплениях, в темп их не добавляем.
     $monthly = null;
+    $month_days = 0;
     $weeks = array();
     foreach ( $days as $day ) {
         if ( $day->occurred_on >= $month ) {
+            ++$month_days;
             $monthly = ( $monthly ?? 0 ) + (int) $day->balance;
         }
         if ( $day->occurred_on >= $start && $day->occurred_on < $monday->format( 'Y-m-d' ) ) {
@@ -119,7 +123,8 @@ function current_goal() {
             $weeks[ $key ] = ( $weeks[ $key ] ?? 0 ) + (int) $day->balance;
         }
     }
-    $goal['forecast'] = forecast( $remaining, $monthly, $weeks );
+    // Один день поступлений ещё ничего не говорит о расходах за месяц.
+    $goal['forecast'] = forecast( $remaining, $month_days >= 2 ? $monthly : null, $weeks );
     return $goal;
 }
 

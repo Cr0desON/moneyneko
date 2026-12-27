@@ -59,7 +59,10 @@
         return money(amount).replace(/\s|₽/g, '');
     }
 
-    root.addEventListener('input', event => event.target.setCustomValidity(''));
+    root.addEventListener('input', event => {
+        event.target.setCustomValidity('');
+        if (event.target === goalForm.elements.saved) goalForm.elements.target.setCustomValidity('');
+    });
 
     function describeOperation() {
         const income = operation.elements.kind.value === 'income';
@@ -177,13 +180,13 @@
     function describeForecast(goal) {
         const forecast = goal.forecast;
         if (forecast.status === 'reached') return 'Цель достигнута! Вся сумма уже отложена.';
-        if (forecast.status === 'empty') return 'Добавь доходы и расходы за этот месяц, чтобы узнать срок накопления.';
+        if (forecast.status === 'empty') return 'Для прогноза нужны записи хотя бы за два дня этого месяца или за каждую из четырёх прошлых недель.';
         const source = forecast.source === 'weeks' ? 'за последние четыре полные недели' : 'за текущий месяц';
         if (forecast.status === 'shortfall') {
             return 'По записям ' + source + ' свободных денег не остаётся. Чтобы накопить на цель, доходы должны превышать расходы.';
         }
-        let text = 'Чтобы накопить ещё ' + money(goal.target - goal.saved) + ' при текущем темпе, понадобится примерно '
-            + weeksLabel(forecast.weeks) + '. Расчёт по записям ' + source + '.';
+        let text = 'Если откладывать свободные деньги, для накопления ещё ' + money(goal.target - goal.saved) + ' понадобится примерно '
+            + weeksLabel(forecast.weeks) + '. Расчёт по доходам и расходам ' + source + '.';
         if (forecast.change) {
             const direction = forecast.change < 0 ? 'короче' : 'дольше';
             text += ' По сравнению с прогнозом за месяц срок стал ' + direction + ' на ' + Math.abs(forecast.change) + ' нед.';
@@ -317,6 +320,12 @@
             week.today = latest.today;
             week.window = latest.window;
             week.goal = latest.goal;
+            // Не подменяем ревизию в открытой форме при изменениях в другой вкладке.
+            if (week.wallet.revision !== latest.wallet.revision) {
+                errorBox.textContent = 'Данные изменились в другой вкладке. Обнови страницу перед сохранением.';
+                errorBox.hidden = false;
+                return;
+            }
             week.wallet.today = latest.wallet.today;
             renderWallet();
             renderWindow();

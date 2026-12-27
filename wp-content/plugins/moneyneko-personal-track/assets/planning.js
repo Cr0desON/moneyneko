@@ -217,6 +217,7 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         const canPlan = next <= week.window.next;
         get('plan').hidden = !canPlan;
         get('plan-later').hidden = canPlan;
+        if (!week.plan?.started && target !== undefined) showShortfall(target);
         if (get('previous')) {
             const first = week.start === week.window.first;
             get('previous').hidden = first;
@@ -235,7 +236,7 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         get('draft').hidden = started;
         get('started').hidden = !started;
         if (started) {
-            get('plan-when').textContent = 'План на ' + formatPeriod(next) + ' зафиксирован.';
+            get('plan-when').textContent = (legacyDraft() ? 'Прежний план по остатку на ' : 'План расходов на ') + formatPeriod(next) + ' зафиксирован.';
             get('fixed-plan').textContent = (legacyDraft() ? 'Ожидаемый остаток — ' : 'План расходов — ') + money(week.plan.target) + '.';
             changes(get('fixed-items'), week.plan);
             get('resume').hidden = !get('application');
