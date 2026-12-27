@@ -59,6 +59,10 @@ function schedule_for( $start, $week ) {
     return $schedule;
 }
 
+function expense_plan( $plan ) {
+    return 'expenses' === ( $plan['basis'] ?? 'balance' );
+}
+
 function compare_week( $plan, $week ) {
     return array(
         'actual'   => $week['balance'],
@@ -80,7 +84,7 @@ function plan_source( $body ) {
 
 // Один процент применяется только к отмеченным желательным расходам.
 // Суммы в копейках, округление для каждой операции отдельно.
-function calculate_plan( $week, $ids, $percent ) {
+function calculate_plan( $week, $ids, $percent, $legacy = false ) {
     $items = array();
     $reduction = 0;
     $potential = 0;
@@ -108,8 +112,9 @@ function calculate_plan( $week, $ids, $percent ) {
         'items'     => $items,
         'potential' => $potential,
         'reduction' => $reduction,
-        'baseline'  => $week['balance'],
-        'target'    => $week['balance'] + $reduction,
+        'basis'     => $legacy ? 'balance' : 'expenses',
+        'baseline'  => $legacy ? $week['balance'] : $week['expenses'],
+        'target'    => $legacy ? $week['balance'] + $reduction : $week['expenses'] - $reduction,
     );
 }
 
@@ -147,16 +152,18 @@ function save_plan( $request ) {
     if ( is_wp_error( $week ) ) {
         return $week;
     }
-    $plan = calculate_plan( $week, $ids, $percent );
+    // Старые черновики тоже сохраняют исходную единицу сравнения.
+    $legacy = $record && ! expense_plan( $record['plan'] );
+    $plan = calculate_plan( $week, $ids, $percent, $legacy );
     if ( is_wp_error( $plan ) ) {
         return $plan;
     }
-    // При старте сохраняем исходный и ожидаемый остатки независимо от будущих правок.
+    // При старте сохраняем исходную и плановую суммы независимо от будущих правок.
     if ( $launch && ! $plan['reduction'] ) {
         return plan_error( 'Выбери хотя бы одно изменение бюджета.' );
     }
     if ( $launch && ( $body['target'] ?? null ) !== $plan['target'] ) {
-        return plan_error( 'Ожидаемый остаток изменился. Обнови страницу и проверь план.', 409 );
+        return plan_error( 'Плановая сумма изменилась. Обнови страницу и проверь план.', 409 );
     }
     $plan['started'] = $launch;
     $table = $wpdb->prefix . 'mn_track_weeks';

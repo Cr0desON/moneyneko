@@ -5,6 +5,7 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
     let choices;
     let target;
     let next;
+    const legacyDraft = () => !!week.plan && week.plan.basis !== 'expenses';
     const rate = get('percent-cut');
     const chosen = () => choices.filter(item => item.input.checked);
     const formatPeriod = start => range(start, date(week.today).getUTCFullYear());
@@ -43,6 +44,15 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         update();
     }
 
+    function showShortfall(budget) {
+        const warning = get('warning');
+        const available = week.wallet.today;
+        warning.hidden = legacyDraft() || week.start !== week.window.current || budget <= available;
+        warning.textContent = warning.hidden ? '' : 'Сейчас доступно ' + money(available)
+            + '. Для такого бюджета понадобится ещё ' + money(budget - available)
+            + '. План можно сохранить, если ожидаешь поступления.';
+    }
+
     function update() {
         const percent = Number(rate.value);
         get('rate-label').value = percent + '%';
@@ -55,11 +65,16 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         }
         get('potential').textContent = money(potential);
         get('reduction').textContent = money(reduction);
-        target = week.balance + reduction;
+        const legacy = legacyDraft();
+        get('base-label').textContent = legacy ? 'Остаток недели' : 'Расходы недели';
+        get('base').textContent = money(legacy ? week.balance : week.expenses);
+        get('target-label').textContent = legacy ? 'Ожидаемый остаток' : 'План расходов';
+        target = legacy ? week.balance + reduction : week.expenses - reduction;
+        showShortfall(target);
         get('target').textContent = money(target);
         if (get('launch')) get('launch').disabled = !reduction;
         const plan = week.plan;
-        const saved = plan && plan.baseline === week.balance && plan.percent === percent
+        const saved = plan && plan.baseline === (legacy ? week.balance : week.expenses) && plan.percent === percent
             && plan.reduction === reduction && plan.items.length === chosen().length
             && chosen().every(({ item }) => plan.items.some(old => old.id === Number(item.id)
                 && old.category === item.category && old.title === item.title && old.amount === Number(item.amount)));
@@ -210,11 +225,11 @@ window.mnTrackPlanning = function ({ get, money, rubles, range, date, readMoney,
         get('started').hidden = !started;
         if (started) {
             get('plan-when').textContent = 'План на ' + formatPeriod(next) + ' зафиксирован.';
-            get('fixed-plan').textContent = 'Ожидаемый остаток — ' + money(week.plan.target) + '.';
+            get('fixed-plan').textContent = (legacyDraft() ? 'Ожидаемый остаток — ' : 'План расходов — ') + money(week.plan.target) + '.';
             changes(get('fixed-items'), week.plan);
             get('resume').hidden = !get('application');
         } else {
-            get('plan-when').textContent = 'По записям за ' + formatPeriod(week.start) + ' составь план на ' + formatPeriod(next) + '.';
+            get('plan-when').textContent = (legacyDraft() ? 'Ранее созданный план по остатку. ' : '') + 'По записям за ' + formatPeriod(week.start) + ' составь план на ' + formatPeriod(next) + '.';
             renderChoices();
         }
         renderApplication();

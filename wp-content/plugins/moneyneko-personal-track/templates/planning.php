@@ -21,10 +21,12 @@ defined( 'ABSPATH' ) || exit;
         <p id="journal-plan-empty" hidden>Добавь желательные или необязательные расходы либо укажи категории в существующих записях.</p>
         <div id="journal-estimate">
             <dl class="journal-figures">
+                <div><dt id="journal-base-label">Расходы недели</dt><dd id="journal-base"></dd></div>
                 <div><dt>Потенциал сокращения</dt><dd id="journal-potential"></dd></div>
                 <div><dt>Экономия по плану</dt><dd id="journal-reduction"></dd></div>
-                <div><dt>Ожидаемый остаток</dt><dd id="journal-target"></dd></div>
+                <div><dt id="journal-target-label">План расходов</dt><dd id="journal-target"></dd></div>
             </dl>
+            <p id="journal-warning" role="status" hidden></p>
             <p>Потенциал учитывает все необязательные расходы и выбранный процент от всех желательных. План учитывает только отмеченные записи.</p>
             <div class="journal-actions">
                 <button type="button" id="journal-save-plan">Сохранить план</button>

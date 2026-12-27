@@ -71,3 +71,8 @@
     .mn-journal .journal-figures dd { margin: 0; font-size: 17px; }
     .mn-journal .journal-options label { gap: 8px; padding: 10px 8px; }
 }
+
+.mn-journal #journal-warning { color: #774813; padding: 10px 12px; background: #fff3d4; border-radius: 9px; }
+@container (min-width: 566px) {
+    .mn-journal #journal-estimate .journal-figures { grid-template-columns: repeat(4, minmax(0,1fr)); }
+}
