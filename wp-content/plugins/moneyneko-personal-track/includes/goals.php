@@ -8,36 +8,43 @@ function dismiss_intro() {
     return new \WP_REST_Response( null, 204 );
 }
 
-function save_goal( $request ) {
+function save_goal( $request, $state ) {
     global $wpdb;
     $data = $request->get_json_params();
     $title = is_string( $data['title'] ?? null ) ? sanitize_text_field( $data['title'] ) : '';
     $target = $data['target'] ?? null;
-    $saved = $data['saved'] ?? 0;
+    $goal = goal_row();
+    if ( is_wp_error( $goal ) ) {
+        return $goal;
+    }
+    if ( $state['revision'] !== ( $data['revision'] ?? null ) || (int) ( $goal['id'] ?? 0 ) !== ( $data['id'] ?? 0 ) ) {
+        return stale_wallet();
+    }
+    $saved = $goal ? (int) $goal['saved'] : ( $data['saved'] ?? 0 );
     $deadline = parse_day( $data['deadline'] ?? null );
     if ( ! $deadline || '' === $title || mb_strlen( $title, 'UTF-8' ) > 150
         || ! is_int( $target ) || $target <= 0 || $target > 9007199254740991
         || ! is_int( $saved ) || $saved < 0 || $saved > 9007199254740991
-        || array_diff( array_keys( $data ), array( 'title', 'target', 'saved', 'deadline' ) ) ) {
+        || $saved > $target || ( $goal && isset( $data['saved'] ) )
+        || array_diff( array_keys( $data ), array( 'title', 'target', 'saved', 'deadline', 'revision', 'id' ) ) ) {
         return new \WP_Error( 'mn_track_goal', 'Проверь название, дату и суммы цели.', array( 'status' => 400 ) );
     }
-    // Уникальная пара пользователь + курс. Обновление накоплений не создаёт расход.
-    $result = $wpdb->query( $wpdb->prepare(
-        "INSERT INTO {$wpdb->prefix}mn_track_goals (user_id, course_id, title, target, saved, deadline)
-         VALUES (%d, %d, %s, %d, %d, %s)
-         ON DUPLICATE KEY UPDATE title = VALUES(title), target = VALUES(target),
-                                 saved = VALUES(saved), deadline = VALUES(deadline)",
-        get_current_user_id(), access()['course'], $title, $target, $saved, $deadline->format( 'Y-m-d' )
-    ) );
+    $fields = compact( 'title', 'target' ) + array( 'deadline' => $deadline->format( 'Y-m-d' ) );
+    $table = $wpdb->prefix . 'mn_track_goals';
+    if ( $goal ) {
+        $result = $wpdb->update( $table, $fields, owner() + array( 'id' => $goal['id'] ) );
+    } else {
+        $result = $wpdb->insert( $table, owner() + $fields + array( 'saved' => $saved, 'initial_saved' => $saved ) );
+    }
     return false === $result ? storage_error() : new \WP_REST_Response( null, 204 );
 }
 
-function current_goal() {
+function goal_row() {
     global $wpdb;
     $owner  = get_current_user_id();
     $course = access()['course'];
     $goal = $wpdb->get_row( $wpdb->prepare(
-        "SELECT title, target, saved, deadline FROM {$wpdb->prefix}mn_track_goals
+        "SELECT id, title, target, saved, initial_saved, deadline FROM {$wpdb->prefix}mn_track_goals
          WHERE user_id = %d AND course_id = %d",
         $owner, $course
     ), ARRAY_A );
@@ -47,8 +54,22 @@ function current_goal() {
     if ( ! $goal ) {
         return null;
     }
+    $goal['id'] = (int) $goal['id'];
+    // До версии 2 сумма уже была отложена отдельно. Не списываем её повторно.
+    $goal['initial_saved'] = (int) ( $goal['initial_saved'] ?? $goal['saved'] );
     $goal['target'] = (int) $goal['target'];
     $goal['saved'] = (int) $goal['saved'];
+    return $goal;
+}
+
+function current_goal() {
+    global $wpdb;
+    $goal = goal_row();
+    if ( ! $goal || is_wp_error( $goal ) ) {
+        return $goal;
+    }
+    $owner = get_current_user_id();
+    $course = access()['course'];
     $remaining = max( 0, $goal['target'] - $goal['saved'] );
     $goal['percent'] = intdiv( 100 * min( $goal['saved'], $goal['target'] ), $goal['target'] );
     if ( ! $remaining ) {

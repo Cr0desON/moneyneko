@@ -47,6 +47,10 @@ function wallet_write( $callback, $request ) {
             return $state;
         }
         $response = $callback( $request, $state );
+        // Повтор запроса с тем же ключом не меняет ни баланс, ни ревизию.
+        if ( null === $response ) {
+            return new \WP_REST_Response( null, 204 );
+        }
         if ( is_wp_error( $response ) ) {
             return $response;
         }

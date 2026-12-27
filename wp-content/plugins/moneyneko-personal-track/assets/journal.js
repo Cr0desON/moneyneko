@@ -208,7 +208,8 @@
         fields.title.value = goal ? goal.title : title;
         fields.target.value = goal ? rubles(goal.target) : '';
         fields.deadline.value = goal ? goal.deadline : '';
-        fields.saved.value = goal ? rubles(goal.saved) : '0';
+        fields.saved.closest('label').hidden = !!goal;
+        fields.saved.value = '0';
         fields.target.setCustomValidity('');
         fields.saved.setCustomValidity('');
         get('cancel-goal').textContent = goal ? '← В личный трек' : '← К выбору цели';
@@ -228,8 +229,14 @@
         if (target === null) return;
         const saved = fields.saved.value.trim() ? readMoney(fields.saved, true) : 0;
         if (saved === null) return;
+        if (target < (week.goal?.saved ?? saved)) {
+            fields.target.setCustomValidity('Сумма цели не может быть меньше уже отложенной.');
+            fields.target.reportValidity();
+            return;
+        }
         save(mnJournal.goal, 'PUT', {
-            title: fields.title.value.trim(), target, saved, deadline: fields.deadline.value
+            title: fields.title.value.trim(), target, deadline: fields.deadline.value,
+            revision: week.wallet.revision, ...(week.goal ? { id: week.goal.id } : { saved })
         }, week.start, introShown && week.wallet.opening === null ? 'opening' : null);
     });
 

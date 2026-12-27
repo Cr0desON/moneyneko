@@ -14,6 +14,7 @@ require_once __DIR__ . '/includes/install.php';
 require_once __DIR__ . '/includes/access.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/balance.php';
+require_once __DIR__ . '/includes/transfers.php';
 require_once __DIR__ . '/includes/goals.php';
 require_once __DIR__ . '/includes/planning.php';
 require_once __DIR__ . '/includes/review.php';
@@ -85,6 +86,7 @@ add_action( 'wp_enqueue_scripts', function () {
         wp_enqueue_script( 'mn-journal', plugins_url( 'assets/journal.js', __FILE__ ), $deps, filemtime( __DIR__ . '/assets/journal.js' ), true );
         wp_localize_script( 'mn-journal', 'mnJournal', array(
             'entries' => rest_url( API . '/transactions' ),
+            'transfer' => rest_url( API . '/transfer' ),
             'opening' => rest_url( API . '/opening' ),
             'goal'    => rest_url( API . '/goal' ),
             'plan'    => rest_url( API . '/plan' ),

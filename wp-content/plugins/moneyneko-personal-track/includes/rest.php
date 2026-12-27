@@ -23,6 +23,7 @@ function can_access( $request ) {
 add_action( 'rest_api_init', function () {
     foreach ( array(
         array( '/visit', 'POST', 'record_visit' ),
+        array( '/transfer', 'POST', 'save_transfer' ),
         array( '/opening', 'PUT', 'save_opening' ),
         array( '/goal', 'PUT', 'save_goal' ),
         array( '/plan', 'PUT', 'save_plan' ),
@@ -36,7 +37,7 @@ add_action( 'rest_api_init', function () {
             'methods'             => $endpoint[1],
             'callback'            => static function ( $request ) use ( $endpoint ) {
                 $callback = __NAMESPACE__ . '\\' . $endpoint[2];
-                if ( in_array( $endpoint[2], array( 'write_transaction', 'save_opening', 'save_goal', 'save_plan', 'save_review' ), true ) ) {
+                if ( in_array( $endpoint[2], array( 'write_transaction', 'save_opening', 'save_transfer', 'save_goal', 'save_plan', 'save_review' ), true ) ) {
                     return wallet_write( $callback, $request );
                 }
                 return $callback( $request );

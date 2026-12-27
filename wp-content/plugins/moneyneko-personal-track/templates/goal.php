@@ -34,7 +34,7 @@ defined( 'ABSPATH' ) || exit;
         </label>
         <div class="journal-actions">
             <button type="submit">Сохранить цель</button>
-            <small>Меняй сумму вручную, когда откладываешь деньги. Остаток недели при этом не меняется.</small>
+            <small>Укажи только накопления, которые не входят в начальный баланс.</small>
         </div>
     </form>
 </div>
