@@ -168,13 +168,15 @@
                 popover: {
                     title: CAT_TITLE,
                     description: typeof def.text === 'function' ? def.text(ctx) : def.text,
-                    nextBtnText: def.btn,
-                    doneBtnText: def.btn,
                     showButtons: ['next'],
                     side: def.side || 'bottom',
                     align: 'center'
                 }
             };
+
+            if (def.btn) {
+                step.popover.nextBtnText = step.popover.doneBtnText = def.btn;
+            }
 
             if (def.selector) {
                 var el = findElement(def.selector);
@@ -280,6 +282,9 @@
 
         tour = driverLib({
             steps: steps,
+            // Driver.js сам определяет последний шаг после объединения этапов и пропуска скрытых полей.
+            nextBtnText: 'Дальше',
+            doneBtnText: 'Понятно',
             popoverClass: opts.parts ? 'mn-tour-popover mn-tour-track' : 'mn-tour-popover',
             popoverOffset: opts.parts ? 16 : 10,
             showProgress: steps.length > 1 && !opts.resumed, // после возврата считать «1 / 2» не имеет смысла
