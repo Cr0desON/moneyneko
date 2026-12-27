@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MoneyNeko — Личный трек
  * Description: Личный финансовый трек студента с доступом по прогрессу Tutor LMS.
- * Version: 1.3.0
+ * Version: 2.0.0
  * Requires PHP: 7.4
  */
 

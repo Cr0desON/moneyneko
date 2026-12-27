@@ -3,7 +3,7 @@ namespace MoneyNeko\Track;
 
 defined( 'ABSPATH' ) || exit;
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 function schema_ready() {
     return SCHEMA_VERSION === (int) get_option( 'mn_track_schema_version' );
@@ -34,6 +34,7 @@ function install_schema() {
             target bigint(20) unsigned NOT NULL,
             saved bigint(20) unsigned NOT NULL DEFAULT 0,
             deadline date NOT NULL,
+            initial_saved bigint(20) unsigned DEFAULT NULL,
             monthly_income bigint(20) unsigned DEFAULT NULL,
             monthly_expenses bigint(20) unsigned DEFAULT NULL,
             PRIMARY KEY  (id),
@@ -46,20 +47,60 @@ function install_schema() {
             result_snapshot longtext,
             PRIMARY KEY  (id),
             UNIQUE KEY owner_week (user_id,course_id,week_start)",
+        'balances' => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            user_id bigint(20) unsigned NOT NULL,
+            course_id bigint(20) unsigned NOT NULL,
+            opening bigint(20) unsigned DEFAULT NULL,
+            revision bigint(20) unsigned NOT NULL DEFAULT 0,
+            PRIMARY KEY  (id),
+            UNIQUE KEY owner_balance (user_id,course_id)",
+        'transfers' => "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+            user_id bigint(20) unsigned NOT NULL,
+            course_id bigint(20) unsigned NOT NULL,
+            goal_id bigint(20) unsigned NOT NULL,
+            goal_title varchar(150) NOT NULL,
+            occurred_on date NOT NULL,
+            kind varchar(12) NOT NULL,
+            amount bigint(20) unsigned NOT NULL,
+            request_id char(36) NOT NULL,
+            source_week date DEFAULT NULL,
+            goal_snapshot longtext,
+            PRIMARY KEY  (id),
+            KEY owner_history (user_id,course_id,occurred_on,id),
+            UNIQUE KEY transfer_request (user_id,course_id,request_id),
+            UNIQUE KEY weekly_offer (user_id,course_id,source_week)",
     );
 
     foreach ( $tables as $suffix => $fields ) {
         $table = $prefix . $suffix;
-        dbDelta( "CREATE TABLE $table (\n$fields\n) $charset;" );
+        dbDelta( "CREATE TABLE $table (\n$fields\n) ENGINE=InnoDB $charset;" );
         // dbDelta возвращает перечень действий даже при ошибке запроса.
         preg_match_all( '/^\s*([a-z_]+) /m', $fields, $columns );
         $actual = $wpdb->get_col( "SHOW COLUMNS FROM $table" );
         if ( array_diff( $columns[1], $actual ) ) {
             return false;
         }
-        $indexes = $wpdb->get_col( "SHOW INDEX FROM $table", 2 );
-        preg_match( '/KEY (owner_\w+)/', $fields, $key );
-        if ( array_diff( array( 'PRIMARY', $key[1] ), $indexes ) ) {
+        // Не включаем переводы при неполной миграции или без транзакций.
+        $engine = $wpdb->get_var( $wpdb->prepare(
+            'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s', $table
+        ) );
+        if ( 'InnoDB' !== $engine ) {
+            return false;
+        }
+        $indexes = array();
+        foreach ( $wpdb->get_results( "SHOW INDEX FROM $table" ) as $index ) {
+            $indexes[ $index->Key_name ][] = $index->Column_name;
+            if ( $index->Non_unique && in_array( $index->Key_name, array( 'owner_balance', 'owner_goal', 'owner_week', 'weekly_offer', 'transfer_request' ), true ) ) {
+                return false;
+            }
+        }
+        preg_match_all( '/KEY (\w+) \(([^)]+)\)/', $fields, $keys, PREG_SET_ORDER );
+        foreach ( $keys as $key ) {
+            if ( ( $indexes[ $key[1] ] ?? null ) !== explode( ',', $key[2] ) ) {
+                return false;
+            }
+        }
+        if ( ! isset( $indexes['PRIMARY'] ) ) {
             return false;
         }
     }
@@ -71,7 +112,7 @@ function maybe_upgrade() {
     if ( (int) get_option( 'mn_track_schema_version' ) < SCHEMA_VERSION && ! install_schema() ) {
         add_action( 'admin_notices', function () {
             if ( current_user_can( 'manage_options' ) ) {
-                echo '<div class="notice notice-error"><p>Личный трек. Проверьте права на создание и обновление таблиц WordPress.</p></div>';
+                echo '<div class="notice notice-error"><p>Личный трек. Проверьте права на обновление таблиц, их индексы и поддержку InnoDB.</p></div>';
             }
         } );
     }
