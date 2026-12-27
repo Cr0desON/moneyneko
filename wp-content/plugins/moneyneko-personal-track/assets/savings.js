@@ -4,7 +4,7 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
     const dialog = get('transfer');
     const form = get('transfer-form');
     const field = form.elements.amount;
-    let week, kind, limit;
+    let week, kind, limit, fromReview;
 
     function preview() {
         if (kind === 'close' || kind === 'spend') return;
@@ -25,7 +25,8 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
         preview();
     }
 
-    function open(action) {
+    function open(action, offer = false, fill = false) {
+        fromReview = offer;
         const { goal, wallet } = week;
         kind = action;
         const archive = kind === 'close' || kind === 'spend';
@@ -46,6 +47,7 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
         }
         const deposit = kind === 'deposit';
         limit = deposit ? Math.min(wallet.today, goal.target - goal.saved) : goal.saved;
+        if (offer) limit = Math.min(limit, week.application.offer);
         if (limit <= 0) return;
         get('transfer-heading').textContent = (deposit ? 'Отложить на цель' : 'Вернуть с цели') + ' «' + goal.title + '»';
         get('limit').textContent = 'Доступно сегодня ' + money(wallet.today) + ' · В копилке ' + money(goal.saved)
@@ -62,7 +64,8 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
             button.addEventListener('click', () => choose(amount));
             quick.append(button);
         }
-        preview();
+        if (fill) choose(limit);
+        else preview();
         dialog.showModal();
     }
 
@@ -85,13 +88,28 @@ window.mnTrackSavings = function ({ get, money, rubles, readMoney, save }) {
         dialog.close();
         save(mnJournal.transfer, 'POST', {
             amount, kind, goal_id: week.goal.id,
+            ...(fromReview ? { source_week: week.start } : {}),
             request_id: week.wallet.request_id, revision: week.wallet.revision
         }, week.today);
     });
 
+    get('offer-all')?.addEventListener('click', () => open('deposit', true, true));
+    get('offer-other')?.addEventListener('click', () => open('deposit', true));
+    get('offer-later')?.addEventListener('click', () => { get('offer').hidden = true; });
+
     function render(data) {
         week = data;
         const { goal, wallet } = week;
+        const offer = week.application?.offer;
+        if (get('offer')) {
+            get('offer').hidden = !offer;
+            if (offer) {
+                get('offer-title').textContent = 'Расходы снизились на ' + money(week.application.comparison.vs_prior) + '!';
+                get('offer-description').textContent = 'Направить часть экономии на цель «' + goal.title
+                    + '»? С учётом доступных денег и остатка до цели можно отложить до ' + money(offer) + '.';
+                get('offer-all').textContent = 'Отложить ' + money(offer);
+            }
+        }
         get('savings').hidden = !goal;
         get('complete').hidden = !goal || goal.saved < goal.target;
         if (!goal) return;

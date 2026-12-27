@@ -145,6 +145,9 @@ function read_week( $request ) {
             return $schedule;
         }
         $week += $schedule;
+        if ( isset( $week['application'] ) ) {
+            $week['application']['offer'] = weekly_offer( $week['start'], $week['application'], $goal, $week['wallet']['today'] );
+        }
     } else {
         foreach ( $week['entries'] as &$entry ) {
             unset( $entry['category'] );

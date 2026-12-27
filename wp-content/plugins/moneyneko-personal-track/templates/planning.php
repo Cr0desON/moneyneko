@@ -102,6 +102,15 @@ defined( 'ABSPATH' ) || exit;
                     <strong>Следующее задание</strong>
                     <p id="journal-task"></p>
                 </div>
+                <div id="journal-offer" hidden>
+                    <strong id="journal-offer-title"></strong>
+                    <p id="journal-offer-description"></p>
+                    <div class="journal-actions">
+                        <button type="button" id="journal-offer-all"></button>
+                        <button type="button" class="journal-back" id="journal-offer-other">Выбрать сумму</button>
+                        <button type="button" class="journal-back" id="journal-offer-later">Позже</button>
+                    </div>
+                </div>
                 <div class="journal-actions">
                     <button type="button" id="journal-repeat">Составить новый план</button>
                     <button type="button" class="journal-back" id="journal-edit-review">Изменить ответы</button>

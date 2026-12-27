@@ -76,3 +76,6 @@
 @container (min-width: 566px) {
     .mn-journal #journal-estimate .journal-figures { grid-template-columns: repeat(4, minmax(0,1fr)); }
 }
+
+.mn-journal #journal-offer { margin: 16px 0; padding: 16px; border-radius: 12px; background: #e8f1df; }
+.mn-journal #journal-offer .journal-actions { gap: 6px 16px; }
