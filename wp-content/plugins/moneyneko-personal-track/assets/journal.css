@@ -359,3 +359,18 @@
     .mn-journal .journal-table th:first-child { width: 38%; }
     .mn-journal .journal-table th:last-child { width: 31%; }
 }
+
+.mn-journal .journal-wallet-note {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    border-top: 1px solid #cfdec6;
+    margin-top: 6px;
+    padding-top: 4px;
+}
+.mn-journal .journal-wallet-note .journal-back { margin: 0; font-size: 15px; min-height: 36px; }
+.mn-journal .journal-wallet-note small:empty { display: none; }
+.mn-journal .journal-balance { overflow-wrap: anywhere; }
+.mn-journal #journal-opening p { max-width: 62ch; margin-top: 16px; }

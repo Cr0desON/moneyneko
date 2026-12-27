@@ -28,7 +28,11 @@
     }
 
     root.querySelectorAll('[data-back]').forEach(button => {
-        button.addEventListener('click', () => { if (!pending) show('week'); });
+        button.addEventListener('click', () => {
+            if (pending) return;
+            if (introShown && week.wallet.opening === null) editOpening();
+            else show('week');
+        });
     });
 
     function readMoney(input, allowZero = false) {
@@ -226,7 +230,7 @@
         if (saved === null) return;
         save(mnJournal.goal, 'PUT', {
             title: fields.title.value.trim(), target, saved, deadline: fields.deadline.value
-        }, week.start);
+        }, week.start, introShown && week.wallet.opening === null ? 'opening' : null);
     });
 
     async function request(url, method = 'GET', data) {
@@ -296,6 +300,8 @@
             week.today = latest.today;
             week.window = latest.window;
             week.goal = latest.goal;
+            week.wallet.today = latest.wallet.today;
+            renderWallet();
             renderWindow();
             renderGoal();
             planning?.updateWindow();
@@ -309,9 +315,44 @@
         if (!document.hidden && Date.now() >= refreshAt) refreshWindow();
     });
 
+    const initial = get('initial');
+    function editOpening() {
+        introShown = false;
+        const field = initial.elements.amount;
+        field.value = week.wallet.opening === null ? '' : rubles(week.wallet.opening);
+        field.setCustomValidity('');
+        get('opening-cancel').textContent = week.wallet.opening === null ? 'Пропустить' : 'Отмена';
+        show('opening');
+    }
+
+    get('opening-edit').addEventListener('click', editOpening);
+    get('opening-cancel').addEventListener('click', () => show('week'));
+    initial.addEventListener('submit', event => {
+        event.preventDefault();
+        const amount = readMoney(initial.elements.amount, true);
+        if (amount !== null) save(mnJournal.opening, 'PUT', { amount, revision: week.wallet.revision }, week.start);
+    });
+
+    function renderWallet() {
+        const { before, today, end, deposits, refunds, opening } = week.wallet;
+        const future = week.start > week.today;
+        const past = week.end < week.today;
+        get('balance-label').textContent = future ? 'Прогноз на конец недели'
+            : past ? 'Баланс на конец недели' : 'Доступно сегодня';
+        get('total').textContent = money(future || past ? end : today);
+        get('before').textContent = money(before);
+        for (const [key, value] of Object.entries({ deposits, refunds })) {
+            get(key).textContent = money(value);
+            get(key).parentElement.hidden = !value;
+        }
+        get('opening-edit').textContent = opening === null ? 'Указать начальный баланс' : 'Начальный баланс · ' + money(opening);
+        get('projection').textContent = future || past ? 'Доступно сегодня ' + money(today)
+            : end !== today ? 'С учётом будущих записей к концу недели ' + money(end) : '';
+    }
+
     function renderWeek() {
         renderWindow();
-        get('total').textContent = money(week.balance);
+        renderWallet();
         get('income').textContent = money(week.income);
         get('expenses').textContent = money(week.expenses);
         renderGoal();
@@ -367,7 +408,10 @@
                 introShown = true;
                 show('intro');
                 request(mnJournal.intro, 'POST').catch(() => { /* При следующем входе предложим снова. */ });
+            } else if (destination === 'opening') {
+                editOpening();
             } else {
+                introShown = false;
                 show('week');
                 if (planning && destination) planning.focus(destination);
             }

@@ -21,9 +21,23 @@ defined( 'ABSPATH' ) || exit;
     <div id="journal-error" role="alert" hidden></div>
     <button type="button" id="journal-retry" hidden>Попробовать ещё раз</button>
     <?php include __DIR__ . '/goal.php'; ?>
+    <div id="journal-opening" data-screen hidden>
+        <h2 tabindex="-1">Сколько денег было до первой записи?</h2>
+        <p>Укажи свободные деньги на момент начала учёта. Не включай накопления на цель и доходы, которые уже есть в таблице.</p>
+        <form class="journal-form" id="journal-initial" autocomplete="off" method="post">
+            <label>Начальный баланс, ₽
+                <input name="amount" required inputmode="decimal" maxlength="22" placeholder="0,00">
+            </label>
+            <div class="journal-actions">
+                <button type="submit">Сохранить баланс</button>
+                <button type="button" class="journal-back" id="journal-opening-cancel">Пропустить</button>
+            </div>
+        </form>
+        <p>Если изменить эту сумму, баланс пересчитается за все недели. На доходы и план это не повлияет.</p>
+    </div>
     <div id="journal-week" data-screen hidden>
         <div class="journal-balance">
-            <span class="journal-balance-title">Остаток за неделю</span>
+            <span class="journal-balance-title" id="journal-balance-label">Доступный баланс</span>
             <div class="journal-periods" role="group" aria-label="Выбор недели">
                 <button type="button" id="journal-earlier" aria-label="Предыдущая неделя">‹</button>
                 <button type="button" id="journal-period" aria-haspopup="dialog" aria-controls="journal-calendar">
@@ -37,8 +51,15 @@ defined( 'ABSPATH' ) || exit;
             </div>
             <strong id="journal-total"></strong>
             <div class="journal-totals">
+                <span>На начало недели <b id="journal-before"></b></span>
                 <span>Доходы <b id="journal-income"></b></span>
                 <span>Расходы <b id="journal-expenses"></b></span>
+                <span hidden>В копилку <b id="journal-deposits"></b></span>
+                <span hidden>Из копилки <b id="journal-refunds"></b></span>
+            </div>
+            <div class="journal-wallet-note">
+                <small id="journal-projection"></small>
+                <button type="button" class="journal-back" id="journal-opening-edit">Начальный баланс</button>
             </div>
         </div>
         <dialog id="journal-calendar" aria-labelledby="journal-calendar-title">
