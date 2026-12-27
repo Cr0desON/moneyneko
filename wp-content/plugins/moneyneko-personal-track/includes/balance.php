@@ -82,3 +82,58 @@ function save_opening( $request, $state ) {
     $ok = $wpdb->update( $wpdb->prefix . 'mn_track_balances', array( 'opening' => $amount ), owner() );
     return false === $ok ? storage_error() : new \WP_REST_Response( null, 204 );
 }
+
+// Расчёт на дату, без цепочки сохранённых остатков. Правки прошлых дней
+// сразу отражаются на следующих неделях. Покупка из копилки не списывается повторно.
+function available_on( $day, $opening ) {
+    global $wpdb;
+    $owner = owner();
+    $args = array( $owner['user_id'], $owner['course_id'], $day );
+    $sum = $wpdb->get_var( $wpdb->prepare(
+        "SELECT
+            COALESCE((SELECT SUM(CASE kind WHEN 'income' THEN amount ELSE -CAST(amount AS SIGNED) END)
+                FROM {$wpdb->prefix}mn_track_transactions
+                WHERE user_id = %d AND course_id = %d AND occurred_on <= %s), 0)
+          + COALESCE((SELECT SUM(CASE kind WHEN 'deposit' THEN -CAST(amount AS SIGNED)
+                    WHEN 'withdraw' THEN amount WHEN 'close' THEN amount ELSE 0 END)
+                FROM {$wpdb->prefix}mn_track_transfers
+                WHERE user_id = %d AND course_id = %d AND occurred_on <= %s), 0)",
+        array_merge( $args, $args )
+    ) );
+    if ( null === $sum || $wpdb->last_error || abs( (int) $sum + (int) $opening ) > MAX_CENTS ) {
+        return storage_error();
+    }
+    return (int) $sum + (int) $opening;
+}
+
+function week_wallet( $week, $state ) {
+    global $wpdb;
+    $owner = owner();
+    $today = current_time( 'Y-m-d' );
+    $before = parse_day( $week['start'] )->modify( '-1 day' )->format( 'Y-m-d' );
+    $state['before'] = available_on( $before, $state['opening'] );
+    $state['today'] = available_on( $today, $state['opening'] );
+    if ( is_wp_error( $state['before'] ) || is_wp_error( $state['today'] ) ) {
+        return storage_error();
+    }
+    $state['history'] = $wpdb->get_results( $wpdb->prepare(
+        "SELECT goal_title, kind, occurred_on, amount FROM {$wpdb->prefix}mn_track_transfers
+         WHERE user_id = %d AND course_id = %d AND occurred_on BETWEEN %s AND %s
+         ORDER BY occurred_on DESC, id DESC",
+        $owner['user_id'], $owner['course_id'], $week['start'], $week['end']
+    ), ARRAY_A );
+    if ( $wpdb->last_error ) {
+        return storage_error();
+    }
+    $state['deposits'] = 0;
+    $state['refunds'] = 0;
+    foreach ( $state['history'] as $transfer ) {
+        if ( 'deposit' === $transfer['kind'] ) {
+            $state['deposits'] += (int) $transfer['amount'];
+        } elseif ( in_array( $transfer['kind'], array( 'withdraw', 'close' ), true ) ) {
+            $state['refunds'] += (int) $transfer['amount'];
+        }
+    }
+    $state['end'] = $state['before'] + $week['balance'] - $state['deposits'] + $state['refunds'];
+    return $state;
+}

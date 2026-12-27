@@ -82,8 +82,9 @@ function week_window() {
     $first = $wpdb->get_row( $wpdb->prepare(
         "SELECT
             (SELECT MIN(occurred_on) FROM {$wpdb->prefix}mn_track_transactions WHERE user_id = %d AND course_id = %d) AS operation_date,
-            (SELECT MIN(week_start) FROM {$wpdb->prefix}mn_track_weeks WHERE user_id = %d AND course_id = %d) AS plan_date",
-        $user, $course, $user, $course
+            (SELECT MIN(week_start) FROM {$wpdb->prefix}mn_track_weeks WHERE user_id = %d AND course_id = %d) AS plan_date,
+            (SELECT MIN(occurred_on) FROM {$wpdb->prefix}mn_track_transfers WHERE user_id = %d AND course_id = %d) AS transfer_date",
+        $user, $course, $user, $course, $user, $course
     ), ARRAY_A );
     if ( ! $first ) {
         return storage_error();
@@ -91,7 +92,7 @@ function week_window() {
 
     $current = current_monday();
     $next = $current->modify( '+7 days' );
-    $earliest = min( array_filter( array( $first['operation_date'], $first['plan_date'], $current->format( 'Y-m-d' ) ) ) );
+    $earliest = min( array_filter( array( $first['operation_date'], $first['plan_date'], $first['transfer_date'], $current->format( 'Y-m-d' ) ) ) );
     return array(
         'first'   => parse_day( $earliest )->modify( 'monday this week' )->format( 'Y-m-d' ),
         'current' => $current->format( 'Y-m-d' ),
@@ -105,6 +106,10 @@ function read_week( $request ) {
     $day = parse_day( $request->get_param( 'date' ) ?? current_time( 'Y-m-d' ) );
     if ( ! $day ) {
         return new \WP_Error( 'mn_track_date', 'Проверьте дату.', array( 'status' => 400 ) );
+    }
+    $wallet = wallet_state();
+    if ( is_wp_error( $wallet ) ) {
+        return $wallet;
     }
     $window = week_window();
     if ( is_wp_error( $window ) ) {
@@ -123,7 +128,7 @@ function read_week( $request ) {
     if ( is_wp_error( $goal ) ) {
         return $goal;
     }
-    $week['wallet'] = wallet_state();
+    $week['wallet'] = week_wallet( $week, $wallet );
     if ( is_wp_error( $week['wallet'] ) ) {
         return $week['wallet'];
     }
@@ -143,6 +148,10 @@ function read_week( $request ) {
             unset( $entry['category'] );
         }
         unset( $entry );
+    }
+    $latest = wallet_state();
+    if ( is_wp_error( $latest ) || $latest['revision'] !== $wallet['revision'] ) {
+        return stale_wallet();
     }
     return $week;
 }
