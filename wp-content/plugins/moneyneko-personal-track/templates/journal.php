@@ -21,9 +21,24 @@ defined( 'ABSPATH' ) || exit;
     <div id="journal-error" role="alert" hidden></div>
     <button type="button" id="journal-retry" hidden>Попробовать ещё раз</button>
     <?php include __DIR__ . '/goal.php'; ?>
+    <?php include __DIR__ . '/savings.php'; ?>
+    <div id="journal-opening" data-screen hidden>
+        <h2 tabindex="-1">Сколько денег было до первой записи?</h2>
+        <p>Укажи свободные деньги на момент начала учёта. Не включай накопления на цель и доходы, которые уже есть в таблице.</p>
+        <form class="journal-form" id="journal-initial" autocomplete="off" method="post">
+            <label>Начальный баланс, ₽
+                <input name="amount" required inputmode="decimal" maxlength="22" placeholder="0,00">
+            </label>
+            <div class="journal-actions">
+                <button type="submit">Сохранить баланс</button>
+                <button type="button" class="journal-back" id="journal-opening-cancel">Пропустить</button>
+            </div>
+        </form>
+        <p>Если изменить эту сумму, баланс пересчитается за все недели. На доходы и план это не повлияет.</p>
+    </div>
     <div id="journal-week" data-screen hidden>
         <div class="journal-balance">
-            <span class="journal-balance-title">Остаток за неделю</span>
+            <span class="journal-balance-title" id="journal-balance-label">Доступный баланс</span>
             <div class="journal-periods" role="group" aria-label="Выбор недели">
                 <button type="button" id="journal-earlier" aria-label="Предыдущая неделя">‹</button>
                 <button type="button" id="journal-period" aria-haspopup="dialog" aria-controls="journal-calendar">
@@ -37,8 +52,15 @@ defined( 'ABSPATH' ) || exit;
             </div>
             <strong id="journal-total"></strong>
             <div class="journal-totals">
+                <span>На начало недели <b id="journal-before"></b></span>
                 <span>Доходы <b id="journal-income"></b></span>
                 <span>Расходы <b id="journal-expenses"></b></span>
+                <span hidden>В копилку <b id="journal-deposits"></b></span>
+                <span hidden>Из копилки <b id="journal-refunds"></b></span>
+            </div>
+            <div class="journal-wallet-note">
+                <small id="journal-projection"></small>
+                <button type="button" class="journal-back" id="journal-opening-edit">Начальный баланс</button>
             </div>
         </div>
         <dialog id="journal-calendar" aria-labelledby="journal-calendar-title">
@@ -61,10 +83,26 @@ defined( 'ABSPATH' ) || exit;
                 <div id="journal-progress" hidden>
                     <progress id="journal-percent" max="100" aria-label="Прогресс накоплений"></progress>
                     <span id="journal-deadline"></span>
-                    <small class="journal-savings-hint">Сумму в поле «Уже отложено» обновляй вручную через «Изменить цель».</small>
+                    <small class="journal-savings-hint" id="journal-remaining"></small>
                 </div>
             </div>
             <button type="button" id="journal-choose">Добавить цель</button>
+            <div class="journal-actions" id="journal-savings" hidden>
+                <button type="button" id="journal-deposit">＋ Отложить деньги</button>
+                <button type="button" id="journal-withdraw" class="journal-back">Вернуть на баланс</button>
+            </div>
+            <div class="journal-celebration" id="journal-complete" hidden>
+                <?php $cat = is_file( ABSPATH . 'image/emotions/радость.png' ) ? '/image/emotions/радость.png' : '/image/funcat.png'; ?>
+                <img alt="Грош" src="<?php echo esc_url( home_url( $cat ) ); ?>" width="76" height="76">
+                <div>
+                    <h2>Ты достиг цели!</h2>
+                    <p>Пора осуществить задуманное. Если хочешь накопить больше, увеличь сумму цели.</p>
+                </div>
+                <div class="journal-actions">
+                    <button type="button" id="journal-spend">Использовать накопления</button>
+                    <button type="button" class="journal-back" id="journal-continue">Продолжить копить</button>
+                </div>
+            </div>
             <p id="journal-forecast" hidden></p>
         </div>
         <?php if ( $state['level'] >= APPLICATION ) : ?>
@@ -78,11 +116,11 @@ defined( 'ABSPATH' ) || exit;
             <h2>Записи за неделю</h2>
             <button type="button" id="journal-add">＋ Добавить</button>
         </div>
-        <table class="journal-table" aria-label="Доходы и расходы за неделю">
+        <table class="journal-table" aria-label="Операции за неделю">
             <thead><tr><th scope="col">Операция</th><th scope="col">Категория</th><th scope="col">Сумма</th></tr></thead>
             <tbody id="journal-rows"></tbody>
         </table>
-        <p id="journal-tip" hidden>Нажми на запись, чтобы изменить или удалить её.</p>
+        <p id="journal-tip" hidden>Нажми на доход или расход, чтобы изменить или удалить запись.</p>
         <details class="journal-plan">
             <summary>План и итоги</summary>
             <?php if ( $state['level'] < PLANNING ) : ?>

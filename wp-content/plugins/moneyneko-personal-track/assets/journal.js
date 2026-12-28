@@ -15,6 +15,7 @@
     let editing;
     let introShown = false;
     const goalForm = get('goal');
+    const savings = window.mnTrackSavings({ get, money, rubles, readMoney, save });
     const planning = window.mnTrackPlanning?.({ get, money, rubles, range, date, readMoney, save, loadWeek });
 
     function show(screen) {
@@ -28,7 +29,11 @@
     }
 
     root.querySelectorAll('[data-back]').forEach(button => {
-        button.addEventListener('click', () => { if (!pending) show('week'); });
+        button.addEventListener('click', () => {
+            if (pending) return;
+            if (introShown && week.wallet.opening === null) editOpening();
+            else show('week');
+        });
     });
 
     function readMoney(input, allowZero = false) {
@@ -54,7 +59,10 @@
         return money(amount).replace(/\s|₽/g, '');
     }
 
-    root.addEventListener('input', event => event.target.setCustomValidity(''));
+    root.addEventListener('input', event => {
+        event.target.setCustomValidity('');
+        if (event.target === goalForm.elements.saved) goalForm.elements.target.setCustomValidity('');
+    });
 
     function describeOperation() {
         const income = operation.elements.kind.value === 'income';
@@ -171,14 +179,15 @@
 
     function describeForecast(goal) {
         const forecast = goal.forecast;
-        if (forecast.status === 'reached') return 'Цель достигнута! Вся сумма уже отложена.';
-        if (forecast.status === 'empty') return 'Добавь доходы и расходы за этот месяц, чтобы узнать срок накопления.';
+        if (forecast.status === 'reached') return '';
+        if (forecast.status === 'empty') return 'Для прогноза нужны записи хотя бы за два дня этого месяца или за каждую из четырёх прошлых недель.';
         const source = forecast.source === 'weeks' ? 'за последние четыре полные недели' : 'за текущий месяц';
         if (forecast.status === 'shortfall') {
-            return 'По записям ' + source + ' свободных денег не остаётся. Чтобы накопить на цель, доходы должны превышать расходы.';
+            const reason = 'Доходы ' + source + ' не превышают расходы, поэтому срок накопления пока нельзя оценить.';
+            return week.wallet.today > 0 ? reason + ' Ты можешь отложить деньги из доступного баланса.' : reason;
         }
-        let text = 'Чтобы накопить ещё ' + money(goal.target - goal.saved) + ' при текущем темпе, понадобится примерно '
-            + weeksLabel(forecast.weeks) + '. Расчёт по записям ' + source + '.';
+        let text = 'Если откладывать свободные деньги, для накопления ещё ' + money(goal.target - goal.saved) + ' понадобится примерно '
+            + weeksLabel(forecast.weeks) + '. Расчёт по доходам и расходам ' + source + '.';
         if (forecast.change) {
             const direction = forecast.change < 0 ? 'короче' : 'дольше';
             text += ' По сравнению с прогнозом за месяц срок стал ' + direction + ' на ' + Math.abs(forecast.change) + ' нед.';
@@ -187,11 +196,12 @@
     }
 
     function renderGoal() {
+        savings.render(week);
         const goal = week.goal;
         get('choose').textContent = goal ? 'Изменить цель' : 'Добавить цель';
         get('goal-title').textContent = goal ? goal.title + ' — ' + money(goal.saved) + ' из ' + money(goal.target) : 'Моя цель';
         get('progress').hidden = !goal;
-        get('forecast').hidden = !goal;
+        get('forecast').hidden = !goal || goal.saved >= goal.target;
         if (!goal) return;
         get('percent').value = goal.percent;
         get('deadline').textContent = goal.percent + '% · ' + describeDeadline(goal);
@@ -204,13 +214,22 @@
         fields.title.value = goal ? goal.title : title;
         fields.target.value = goal ? rubles(goal.target) : '';
         fields.deadline.value = goal ? goal.deadline : '';
-        fields.saved.value = goal ? rubles(goal.saved) : '0';
+        fields.saved.closest('label').hidden = !week.can_seed;
+        fields.saved.value = '0';
+        get('close-goal').hidden = !goal;
+        get('goal-note').textContent = !week.can_seed ? 'Сумму накоплений можно менять через пополнение и возврат.'
+            : 'Укажи только накопления, которые не входят в начальный баланс.';
         fields.target.setCustomValidity('');
         fields.saved.setCustomValidity('');
         get('cancel-goal').textContent = goal ? '← В личный трек' : '← К выбору цели';
         show('parameters');
     }
 
+    get('continue').addEventListener('click', () => {
+        editGoal();
+        goalForm.elements.target.focus();
+        goalForm.elements.target.select();
+    });
     get('start').addEventListener('click', () => show('presets'));
     get('choose').addEventListener('click', () => week.goal ? editGoal() : show('presets'));
     get('cancel-goal').addEventListener('click', () => show(week.goal ? 'week' : 'presets'));
@@ -224,9 +243,15 @@
         if (target === null) return;
         const saved = fields.saved.value.trim() ? readMoney(fields.saved, true) : 0;
         if (saved === null) return;
+        if (target < (week.goal?.saved ?? saved)) {
+            fields.target.setCustomValidity('Сумма цели не может быть меньше уже отложенной.');
+            fields.target.reportValidity();
+            return;
+        }
         save(mnJournal.goal, 'PUT', {
-            title: fields.title.value.trim(), target, saved, deadline: fields.deadline.value
-        }, week.start);
+            title: fields.title.value.trim(), target, deadline: fields.deadline.value,
+            revision: week.wallet.revision, ...(week.goal ? { id: week.goal.id } : { saved })
+        }, week.start, introShown && week.wallet.opening === null ? 'opening' : null);
     });
 
     async function request(url, method = 'GET', data) {
@@ -296,6 +321,14 @@
             week.today = latest.today;
             week.window = latest.window;
             week.goal = latest.goal;
+            // Не подменяем ревизию в открытой форме при изменениях в другой вкладке.
+            if (week.wallet.revision !== latest.wallet.revision) {
+                errorBox.textContent = 'Данные изменились в другой вкладке. Обнови страницу перед сохранением.';
+                errorBox.hidden = false;
+                return;
+            }
+            week.wallet.today = latest.wallet.today;
+            renderWallet();
             renderWindow();
             renderGoal();
             planning?.updateWindow();
@@ -309,9 +342,60 @@
         if (!document.hidden && Date.now() >= refreshAt) refreshWindow();
     });
 
+    const initial = get('initial');
+    function editOpening() {
+        introShown = false;
+        const field = initial.elements.amount;
+        field.value = week.wallet.opening === null ? '' : rubles(week.wallet.opening);
+        field.setCustomValidity('');
+        get('opening-cancel').textContent = week.wallet.opening === null ? 'Пропустить' : 'Отмена';
+        show('opening');
+    }
+
+    get('opening-edit').addEventListener('click', editOpening);
+    get('opening-cancel').addEventListener('click', () => show('week'));
+    initial.addEventListener('submit', event => {
+        event.preventDefault();
+        const amount = readMoney(initial.elements.amount, true);
+        if (amount !== null) save(mnJournal.opening, 'PUT', { amount, revision: week.wallet.revision }, week.start);
+    });
+
+    function renderWallet() {
+        const { before, today, end, deposits, refunds, opening } = week.wallet;
+        const future = week.start > week.today;
+        const past = week.end < week.today;
+        get('balance-label').textContent = future ? 'Прогноз на конец недели'
+            : past ? 'Баланс на конец недели' : 'Доступно сегодня';
+        get('total').textContent = money(future || past ? end : today);
+        get('before').textContent = money(before);
+        for (const [key, value] of Object.entries({ deposits, refunds })) {
+            get(key).textContent = money(value);
+            get(key).parentElement.hidden = !value;
+        }
+        get('opening-edit').textContent = opening === null ? 'Указать начальный баланс' : 'Начальный баланс · ' + money(opening);
+        get('projection').textContent = future || past ? 'Доступно сегодня ' + money(today)
+            : end !== today ? 'С учётом будущих записей к концу недели ' + money(end) : '';
+    }
+
+    function renderTransfer(row, entry) {
+        const labels = { deposit: 'На цель', withdraw: 'Возврат с цели', close: 'Цель закрыта', spend: 'Покупка из копилки' };
+        const name = row.insertCell();
+        name.textContent = labels[entry.kind] + ' «' + entry.goal_title + '»';
+        const when = document.createElement('time');
+        when.dateTime = entry.occurred_on;
+        when.textContent = dates.format(date(entry.occurred_on));
+        name.append(when);
+        row.insertCell().textContent = entry.kind === 'spend' ? 'Из копилки' : 'Накопления';
+        const amount = row.insertCell();
+        const positive = ['withdraw', 'close'].includes(entry.kind);
+        amount.textContent = (Number(entry.amount) ? (positive ? '+ ' : '− ') : '') + money(entry.amount);
+        if (positive) amount.className = 'journal-positive';
+        row.className = 'journal-transfer-row';
+    }
+
     function renderWeek() {
         renderWindow();
-        get('total').textContent = money(week.balance);
+        renderWallet();
         get('income').textContent = money(week.income);
         get('expenses').textContent = money(week.expenses);
         renderGoal();
@@ -320,14 +404,19 @@
         const rows = get('rows');
         rows.replaceChildren();
         get('tip').hidden = !week.entries.length;
-        if (!week.entries.length) {
+        const operations = [...week.entries, ...week.wallet.history].sort((a, b) => b.occurred_on.localeCompare(a.occurred_on));
+        if (!operations.length) {
             const empty = rows.insertRow().insertCell();
             empty.colSpan = 3;
             empty.className = 'journal-empty';
             empty.textContent = 'За эту неделю пока нет записей. Нажми «＋ Добавить», чтобы внести доход или расход.';
         }
-        for (const entry of week.entries) {
+        for (const entry of operations) {
             const row = rows.insertRow();
+            if (entry.goal_title !== undefined) {
+                renderTransfer(row, entry);
+                continue;
+            }
             const income = entry.kind === 'income';
             const name = row.insertCell();
             const button = document.createElement('button');
@@ -367,7 +456,10 @@
                 introShown = true;
                 show('intro');
                 request(mnJournal.intro, 'POST').catch(() => { /* При следующем входе предложим снова. */ });
+            } else if (destination === 'opening') {
+                editOpening();
             } else {
+                introShown = false;
                 show('week');
                 if (planning && destination) planning.focus(destination);
             }

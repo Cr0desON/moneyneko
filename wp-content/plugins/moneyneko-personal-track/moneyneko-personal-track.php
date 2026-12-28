@@ -2,7 +2,7 @@
 /**
  * Plugin Name: MoneyNeko — Личный трек
  * Description: Личный финансовый трек студента с доступом по прогрессу Tutor LMS.
- * Version: 1.3.0
+ * Version: 2.0.0
  * Requires PHP: 7.4
  */
 
@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/includes/install.php';
 require_once __DIR__ . '/includes/access.php';
 require_once __DIR__ . '/includes/rest.php';
+require_once __DIR__ . '/includes/balance.php';
+require_once __DIR__ . '/includes/transfers.php';
 require_once __DIR__ . '/includes/goals.php';
 require_once __DIR__ . '/includes/planning.php';
 require_once __DIR__ . '/includes/review.php';
@@ -75,7 +77,8 @@ add_action( 'wp_enqueue_scripts', function () {
     if ( $link && ! $link['locked'] ) {
         wp_enqueue_style( 'mn-journal', plugins_url( 'assets/journal.css', __FILE__ ), array( 'mn-personal-track' ), filemtime( __DIR__ . '/assets/journal.css' ) );
         wp_enqueue_script( 'mn-periods', plugins_url( 'assets/periods.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/periods.js' ), true );
-        $deps = array( 'mn-periods' );
+        wp_enqueue_script( 'mn-savings', plugins_url( 'assets/savings.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/savings.js' ), true );
+        $deps = array( 'mn-periods', 'mn-savings' );
         if ( access()['level'] >= PLANNING ) {
             wp_enqueue_script( 'mn-planning', plugins_url( 'assets/planning.js', __FILE__ ), array(), filemtime( __DIR__ . '/assets/planning.js' ), true );
             wp_enqueue_style( 'mn-planning', plugins_url( 'assets/planning.css', __FILE__ ), array( 'mn-journal' ), filemtime( __DIR__ . '/assets/planning.css' ) );
@@ -84,6 +87,8 @@ add_action( 'wp_enqueue_scripts', function () {
         wp_enqueue_script( 'mn-journal', plugins_url( 'assets/journal.js', __FILE__ ), $deps, filemtime( __DIR__ . '/assets/journal.js' ), true );
         wp_localize_script( 'mn-journal', 'mnJournal', array(
             'entries' => rest_url( API . '/transactions' ),
+            'transfer' => rest_url( API . '/transfer' ),
+            'opening' => rest_url( API . '/opening' ),
             'goal'    => rest_url( API . '/goal' ),
             'plan'    => rest_url( API . '/plan' ),
             'review'  => rest_url( API . '/review' ),

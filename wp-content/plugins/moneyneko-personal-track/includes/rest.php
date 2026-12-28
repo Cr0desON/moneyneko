@@ -23,6 +23,8 @@ function can_access( $request ) {
 add_action( 'rest_api_init', function () {
     foreach ( array(
         array( '/visit', 'POST', 'record_visit' ),
+        array( '/transfer', 'POST', 'save_transfer' ),
+        array( '/opening', 'PUT', 'save_opening' ),
         array( '/goal', 'PUT', 'save_goal' ),
         array( '/plan', 'PUT', 'save_plan' ),
         array( '/review', 'PUT', 'save_review' ),
@@ -33,7 +35,13 @@ add_action( 'rest_api_init', function () {
     ) as $endpoint ) {
         register_rest_route( API, $endpoint[0], array(
             'methods'             => $endpoint[1],
-            'callback'            => __NAMESPACE__ . '\\' . $endpoint[2],
+            'callback'            => static function ( $request ) use ( $endpoint ) {
+                $callback = __NAMESPACE__ . '\\' . $endpoint[2];
+                if ( in_array( $endpoint[2], array( 'write_transaction', 'save_opening', 'save_transfer', 'save_goal', 'save_plan', 'save_review' ), true ) ) {
+                    return wallet_write( $callback, $request );
+                }
+                return $callback( $request );
+            },
             'permission_callback' => __NAMESPACE__ . '\can_access',
         ) );
     }
@@ -75,8 +83,9 @@ function week_window() {
     $first = $wpdb->get_row( $wpdb->prepare(
         "SELECT
             (SELECT MIN(occurred_on) FROM {$wpdb->prefix}mn_track_transactions WHERE user_id = %d AND course_id = %d) AS operation_date,
-            (SELECT MIN(week_start) FROM {$wpdb->prefix}mn_track_weeks WHERE user_id = %d AND course_id = %d) AS plan_date",
-        $user, $course, $user, $course
+            (SELECT MIN(week_start) FROM {$wpdb->prefix}mn_track_weeks WHERE user_id = %d AND course_id = %d) AS plan_date,
+            (SELECT MIN(occurred_on) FROM {$wpdb->prefix}mn_track_transfers WHERE user_id = %d AND course_id = %d) AS transfer_date",
+        $user, $course, $user, $course, $user, $course
     ), ARRAY_A );
     if ( ! $first ) {
         return storage_error();
@@ -84,7 +93,7 @@ function week_window() {
 
     $current = current_monday();
     $next = $current->modify( '+7 days' );
-    $earliest = min( array_filter( array( $first['operation_date'], $first['plan_date'], $current->format( 'Y-m-d' ) ) ) );
+    $earliest = min( array_filter( array( $first['operation_date'], $first['plan_date'], $first['transfer_date'], $current->format( 'Y-m-d' ) ) ) );
     return array(
         'first'   => parse_day( $earliest )->modify( 'monday this week' )->format( 'Y-m-d' ),
         'current' => $current->format( 'Y-m-d' ),
@@ -98,6 +107,10 @@ function read_week( $request ) {
     $day = parse_day( $request->get_param( 'date' ) ?? current_time( 'Y-m-d' ) );
     if ( ! $day ) {
         return new \WP_Error( 'mn_track_date', 'Проверьте дату.', array( 'status' => 400 ) );
+    }
+    $wallet = wallet_state();
+    if ( is_wp_error( $wallet ) ) {
+        return $wallet;
     }
     $window = week_window();
     if ( is_wp_error( $window ) ) {
@@ -116,7 +129,12 @@ function read_week( $request ) {
     if ( is_wp_error( $goal ) ) {
         return $goal;
     }
+    $week['wallet'] = week_wallet( $week, $wallet );
+    if ( is_wp_error( $week['wallet'] ) ) {
+        return $week['wallet'];
+    }
     $week['goal'] = $goal;
+    $week['can_seed'] = ! $goal && can_seed_goal();
     $week['intro'] = ! $goal && ! get_user_meta( get_current_user_id(), '_mn_track_intro_' . access()['course'], true );
     $week['today'] = current_time( 'Y-m-d' );
     $week['window'] = $window;
@@ -127,11 +145,18 @@ function read_week( $request ) {
             return $schedule;
         }
         $week += $schedule;
+        if ( isset( $week['application'] ) ) {
+            $week['application']['offer'] = weekly_offer( $week['start'], $week['application'], $goal, $week['wallet']['today'] );
+        }
     } else {
         foreach ( $week['entries'] as &$entry ) {
             unset( $entry['category'] );
         }
         unset( $entry );
+    }
+    $latest = wallet_state();
+    if ( is_wp_error( $latest ) || $latest['revision'] !== $wallet['revision'] ) {
+        return stale_wallet();
     }
     return $week;
 }
