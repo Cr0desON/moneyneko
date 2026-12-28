@@ -348,6 +348,40 @@ body.tutor-lms {
     box-sizing: border-box !important;
 }
 
+/* В карточке с зачётом повторная попытка слева, переход на карту справа. */
+.tutor-quiz-wrap:has(> .mn-quiz-next) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+}
+.tutor-quiz-wrap:has(> .mn-quiz-next) > :not(.tutor-quiz-btn-grp, .mn-quiz-next) {
+    grid-column: 1 / -1;
+}
+.tutor-quiz-wrap > .mn-quiz-next {
+    grid-column: 2;
+    justify-self: end;
+    align-self: stretch;
+}
+@media (max-width: 768px) {
+    .tutor-quiz-wrap:has(> .mn-quiz-next) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .tutor-quiz-wrap > .mn-quiz-next {
+        grid-column: 1;
+    }
+    .tutor-quiz-wrap:has(> .mn-quiz-next) :is(#tutor-start-quiz, .start-quiz-btn) {
+        width: 100%;
+    }
+    .tutor-quiz-wrap:has(> .mn-quiz-next) :is(.start-quiz-btn, .mn-quiz-next) {
+        padding-inline: 8px !important;
+        min-height: 60px;
+    }
+    .tutor-quiz-wrap > .tutor-quiz-btn-grp + .mn-quiz-next {
+        margin-top: 16px !important;
+    }
+}
+
 /* Канцелярские кнопки для тестов */
 .tutor-quiz-wrapper::before, .tutor-quiz-wrapper::after,
 .tutor-single-quiz-wrapper::before, .tutor-single-quiz-wrapper::after,
@@ -502,7 +536,7 @@ div[style*="max-width: 400px"] input[type="submit"]:hover {
 }
 
 /* Ссылки внутри форм (Забыли пароль, назад ко входу и т.д.) */
-.wp-login-form a,
+.wp-login-form > p a,
 #tutor-registration-wrap a,
 .password-recovery-form a,
 div[style*="max-width: 400px"] a {
@@ -514,12 +548,40 @@ div[style*="max-width: 400px"] a {
     border-bottom: 2px solid transparent;
     transition: all 0.2s ease;
 }
-.wp-login-form a:hover,
+.wp-login-form > p a:hover,
 #tutor-registration-wrap a:hover,
 .password-recovery-form a:hover,
 div[style*="max-width: 400px"] a:hover {
     color: #2980b9 !important;
     border-bottom: 2px solid #2980b9;
+}
+
+/* Google-вход на кастомной странице авторизации */
+.wp-login-form .custom-login-google {
+    margin-top: 24px;
+}
+
+.wp-login-form .custom-login-google__separator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    color: #2c3e50;
+    font-family: 'Balsamiq Sans', cursive, sans-serif;
+    text-align: center;
+}
+
+.wp-login-form .custom-login-google__separator::before,
+.wp-login-form .custom-login-google__separator::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(44, 62, 80, 0.25);
+}
+
+.wp-login-form .custom-login-google .nsl-container {
+    margin: 0 auto;
+    max-width: 100%;
 }
 
 /* Кастомные уведомления об ошибках и успехе */
@@ -873,18 +935,58 @@ div[style*="max-width: 400px"] div[style*="#dc3232"],
 /* Секции новостей и фактов */
 .sketch-news-section, .sketch-fact-section { margin-bottom: 50px; width: 100%; }
 .sketch-section-title { font-size: 28px; font-weight: bold; margin-bottom: 20px; text-align: center; font-family: 'Caveat', cursive; }
-.sketch-news-container { display: flex; gap: 20px; width: 100%; }
-.sketch-news-card { flex: 1; background: #e8f4f8; padding: 20px; border: 2px solid #2c3e50; border-radius: 5px 15px 5px 15px; box-shadow: 4px 6px 0px #2c3e50; position: relative; transition: transform 0.2s; text-align: left; }
-.sketch-news-card:nth-child(even) { background: #fce4ec; transform: rotate(1.5deg); }
-.sketch-news-card:nth-child(odd) { transform: rotate(-1deg); }
+.sketch-news-container { display: flex; flex-wrap: wrap; gap: 30px 24px; width: 100%; }
+.sketch-news-card {
+    flex: 1 1 max(265px, calc((100% - 48px) / 3));
+    min-width: 0;
+    box-sizing: border-box;
+    background: #e8f4f8;
+    padding: 20px;
+    border: 2px solid #2c3e50;
+    border-radius: 5px 15px 5px 15px;
+    box-shadow: 4px 6px 0 #2c3e50;
+    position: relative;
+    transition: transform 0.2s;
+    text-align: left;
+}
+.sketch-news-toggle { display: none; }
+.sketch-news-card:nth-of-type(even) { background: #fce4ec; transform: rotate(1.5deg); }
+.sketch-news-card:nth-of-type(odd) { transform: rotate(-1deg); }
+.sketch-news-card:nth-of-type(3) { background: #fff3cb; }
+.sketch-news-card:nth-of-type(4) { background: #e0f5e9; transform: rotate(0.8deg); }
+.sketch-news-card:nth-of-type(5) { background: #efe7fc; }
 .sketch-news-card:hover { transform: translateY(-5px) rotate(0); }
-.sketch-news-card::before { content: ''; position: absolute; top: -8px; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; background-color: #7f8c8d; border-radius: 50%; border: 2px solid #2c3e50; }
-.news-date { font-size: 14px; color: #7f8c8d; font-weight: bold; margin-bottom: 8px; }
-.news-title { font-size: 18px; font-weight: bold; margin-bottom: 8px; color: #2c3e50; }
-.news-text { font-size: 15px; line-height: 1.4; color: #34495e; }
+.sketch-news-card::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 14px;
+    height: 14px;
+    background: radial-gradient(circle at 35% 30%, #fff 12%, #95a6af 18%, #657986 80%);
+    border-radius: 50%;
+    border: 2px solid #2c3e50;
+    box-shadow: 1px 2px 0 #2c3e5040;
+}
+.sketch-news-card .news-doodle {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    width: 38px;
+    height: 38px;
+    transform: rotate(8deg);
+    fill: none;
+    stroke: #2c3e50;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sketch-news-card .news-date { font-size: 14px; color: #526579; font-weight: bold; line-height: 20px; margin-bottom: 14px; }
+.sketch-news-card .news-title { font-size: 18px; font-weight: bold; line-height: 1.3; margin-bottom: 8px; color: #2c3e50; text-wrap: balance; }
+.sketch-news-card .news-text { font-size: 15px; line-height: 1.4; color: #34495e; text-wrap: pretty; }
 
 .sketch-fact-card { background: #ebf5df; padding: 25px 30px; border: 2px dashed #2ecc71; border-radius: 15px; max-width: 650px; margin: 0 auto; transform: rotate(0.5deg); box-sizing: border-box; }
-.fact-icon { font-size: 40px; margin-bottom: 10px; }
 .fact-text { font-size: 17px; line-height: 1.5; font-weight: bold; color: #27ae60; }
 
 /* Блок с цитатой */
@@ -900,12 +1002,31 @@ div[style*="max-width: 400px"] div[style*="#dc3232"],
 }
 @media (max-width: 800px) { 
     .sketch-hero-block { flex-direction: column-reverse; text-align: center; } 
-    .sketch-news-container { flex-direction: column; } 
     .hero-title { font-size: 32px; } 
     .about-text, .quote-text { font-size: 18px; } 
     .sketch-main-wrapper { padding: 30px 15px; } 
 }
 @media (max-width: 600px) { 
+    .sketch-news-card { flex-basis: 100%; padding: 18px 16px; }
+    .sketch-news-toggle[aria-expanded] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin: 0 auto;
+        min-height: 44px;
+        padding: 10px 16px;
+        font: bold 16px/1.3 'Balsamiq Sans', cursive, sans-serif;
+        color: #2c3e50;
+        background: #aed6dc;
+        border: 2px solid #2c3e50;
+        border-radius: 6px 12px 6px 12px;
+        box-shadow: 3px 4px 0 #2c3e50;
+        cursor: pointer;
+    }
+    .sketch-news-toggle[aria-expanded="false"] ~ .sketch-news-card { display: none; }
+    .sketch-news-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .sketch-news-toggle:active { transform: translateY(3px); box-shadow: 1px 1px 0 #2c3e50; }
     .sketch-module { width: calc(50% - 15px); } 
     .sketch-btn-start { padding: 12px 30px; font-size: 20px; } 
     .right-bottom-badges { right: -60px; top: 60px; } 
@@ -973,6 +1094,25 @@ body form.tutor-topbar-mark-btn,
 body .tutor-topbar-mark-btn,
 body .tutor-course-finish-btn-container,
 body .tutor-course-lesson-single-footer .tutor-btn-done {
+    display: none !important;
+}
+
+/* Внизу урока оставляем одну кнопку продолжения: прохождение завершается через «Далее». */
+.tutor-course-topic-single-footer .tutor-single-course-content-prev {
+    display: none !important;
+}
+
+.tutor-course-topic-single-footer {
+    justify-content: center !important;
+    align-items: center !important;
+}
+
+/* У тренажёров есть собственная кнопка завершения внутри игры, а тесты
+   завершаются средствами Tutor LMS. Скрываем дублирующую кнопку футера. */
+body.mn-trainer-incomplete .tutor-course-topic-single-footer .tutor-single-course-content-next,
+body.mn-trainer-completed .tutor-course-topic-single-footer .tutor-single-course-content-next,
+body.single-mn_trainer .tutor-course-topic-single-footer .tutor-single-course-content-next,
+body.single-tutor_quiz .tutor-course-topic-single-footer .tutor-single-course-content-next {
     display: none !important;
 }
 
@@ -1048,8 +1188,19 @@ html, body {
     transform: scale(0.95) !important;
 }
 
-/* === КНОПКА "СОДЕРЖАНИЕ" — только косметика, display НЕ трогаем,
-   его контролирует сам Tutor через свои tutor-d-* классы === */
+.mn-trainer-exit-link {
+    position: fixed !important;
+    top: 16px;
+    right: 16px;
+    z-index: 10000;
+    width: 40px;
+    height: 40px;
+    background: #f2f2f2 !important;
+    border: 2px solid #2b2b2b !important;
+    border-radius: 6px !important;
+}
+
+/* === КНОПКА "СОДЕРЖАНИЕ" — на широких экранах display контролирует Tutor === */
 .tutor-course-topics-sidebar-offcanvas-toggler,
 [tutor-course-topics-sidebar-offcanvas-toggler] {
     align-items: center !important;
@@ -1138,6 +1289,22 @@ html, body {
     }
 
     .tutor-course-topics-sidebar-toggler {
+        display: none !important;
+    }
+
+    /* Делает мобильный значок выхода таким же лёгким, как в основной шапке. */
+    .tutor-course-topic-single-header .tutor-icon-times,
+    .tutor-single-page-top-bar .tutor-icon-times,
+    .tutor-course-topic-single-header .tutor-icon-times::before,
+    .tutor-single-page-top-bar .tutor-icon-times::before {
+        font-weight: 400 !important;
+    }
+
+    /* Карта заменила мобильное меню содержания, поэтому скрываем его кнопку. */
+    .tutor-course-topic-single-header .tutor-course-topics-sidebar-offcanvas-toggler,
+    .tutor-course-topic-single-header [tutor-course-topics-sidebar-offcanvas-toggler],
+    .tutor-single-page-top-bar .tutor-course-topics-sidebar-offcanvas-toggler,
+    .tutor-single-page-top-bar [tutor-course-topics-sidebar-offcanvas-toggler] {
         display: none !important;
     }
 
@@ -1315,5 +1482,259 @@ html, body {
     .mn-heatmap-legend {
         font-size: 10px;
         flex-wrap: wrap;
+    }
+}
+
+a.privacy-policy {
+    display: block;
+    margin-top: 25px;
+    text-align: center;
+    color: #3498db;
+    font-family: 'Balsamiq Sans', cursive, sans-serif;
+    font-weight: 700;
+    text-decoration: none !important;
+}
+
+a.privacy-policy:hover {
+    color: #2c3e50;
+    text-decoration: none !important;
+}
+
+/* Уменьшаем верхний отступ только на странице политики */
+body.privacy-policy #content.site-content {
+    padding-top: 12px !important;
+}
+
+body.privacy-policy article {
+    box-sizing: border-box;
+    width: calc(100% - 32px);
+    max-width: 900px;
+    margin: 8px auto 40px;
+    padding: 24px clamp(24px, 5vw, 56px) 40px;
+    color: #2c3e50;
+    background: #fffdf5;
+    border: 2px solid #2c3e50;
+    border-radius: 20px;
+    box-shadow: 6px 8px 0 #2c3e50;
+}
+
+body.privacy-policy article .entry-header {
+    margin: 0 0 16px;
+}
+
+body.privacy-policy article .entry-content {
+    margin: 0;
+    padding: 0;
+}
+
+/* Раскрывающиеся разделы */
+body.privacy-policy article .wp-block-details {
+    box-sizing: border-box;
+    margin: 0 0 14px;
+    padding: 18px 22px;
+    background: #fff;
+    border: 2px solid #2c3e50;
+    border-radius: 12px;
+}
+
+body.privacy-policy article .wp-block-details summary {
+    color: #2c3e50;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+body.privacy-policy article .wp-block-details[open] > summary {
+    margin-bottom: 12px;
+}
+
+/* Кнопка «На главную» в стиле кнопок MoneyNeko */
+body.privacy-policy article .wp-block-buttons {
+    justify-content: center;
+}
+
+body.privacy-policy article .wp-block-button__link {
+    display: inline-block;
+    padding: 12px 40px;
+    color: #fff !important;
+    background: #3498db;
+    border: 3px solid #2c3e50;
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    box-shadow: 3px 6px 0 #2c3e50;
+    font-family: 'Balsamiq Sans', cursive, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    text-decoration: none !important;
+    transition: transform 0.1s, box-shadow 0.1s, filter 0.1s;
+}
+
+body.privacy-policy article .wp-block-button__link:hover {
+    color: #fff !important;
+    filter: brightness(1.05);
+    text-decoration: none !important;
+}
+
+body.privacy-policy article .wp-block-button__link:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #2c3e50;
+}
+
+@media (max-width: 600px) {
+    body.privacy-policy #content.site-content {
+        padding-top: 8px !important;
+    }
+
+    body.privacy-policy article {
+        margin: 8px auto 24px;
+        padding: 22px 16px 30px;
+    }
+
+    body.privacy-policy article .wp-block-details {
+        padding: 16px;
+    }
+}
+
+/* Google-регистрация внутри формы Tutor LMS */
+#tutor-registration-wrap #nsl-custom-login-form-1 {
+    width: 100% !important;
+    margin: 8px 0 0 !important;
+}
+
+#tutor-registration-wrap .nsl-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Разделитель: линия только по бокам, без линии под текстом */
+#tutor-registration-wrap .nsl-container::before {
+    content: "или регистрация через";
+    display: block;
+    box-sizing: border-box;
+    margin: 8px 0 12px;
+    padding: 4px 0;
+    color: #2c3e50;
+    font-family: "Balsamiq Sans", cursive, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    text-align: center;
+    background:
+            linear-gradient(
+                    rgba(44, 62, 80, 0.25),
+                    rgba(44, 62, 80, 0.25)
+            ) left center / calc(50% - 122px) 1px no-repeat,
+            linear-gradient(
+                    rgba(44, 62, 80, 0.25),
+                    rgba(44, 62, 80, 0.25)
+            ) right center / calc(50% - 122px) 1px no-repeat;
+}
+
+#tutor-registration-wrap .nsl-container-buttons {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+#tutor-registration-wrap .nsl-container-buttons > a {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+}
+
+/* Только ширина: исходную высоту кнопки задаёт Nextend */
+#tutor-registration-wrap .nsl-container-buttons .nsl-button {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+}
+
+/* Обычная, не жирная надпись «Продолжить с Google» */
+#tutor-registration-wrap .nsl-button .nsl-button-label-container,
+#tutor-registration-wrap .nsl-button .nsl-button-label {
+    font-weight: 400 !important;
+}
+
+/* Ссылка «Авторизоваться» */
+#tutor-registration-wrap .mn-registration-account-link {
+    margin: 12px 0 0 !important;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+
+    /* Меньший отступ перед разделителем Google */
+    #tutor-registration-wrap #nsl-custom-login-form-1 {
+        margin: 2px 0 0 !important;
+    }
+
+    /* Более короткая защищённая зона текста — линии снова видны по бокам */
+    #tutor-registration-wrap .nsl-container::before {
+        margin: 2px 0 10px !important;
+        padding: 4px 0;
+        font-size: 15px;
+        white-space: nowrap;
+        background:
+                linear-gradient(
+                        rgba(44, 62, 80, 0.30),
+                        rgba(44, 62, 80, 0.30)
+                ) left center / calc(50% - 108px) 1px no-repeat,
+                linear-gradient(
+                        rgba(44, 62, 80, 0.30),
+                        rgba(44, 62, 80, 0.30)
+                ) right center / calc(50% - 108px) 1px no-repeat;
+    }
+
+    /* Ссылка входа после Google: текст и действие в отдельных строках */
+    #tutor-registration-wrap .mn-registration-account-link {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px !important;
+        margin: 14px 0 0 !important;
+        text-align: center !important;
+        line-height: 1.35;
+    }
+
+    #tutor-registration-wrap .mn-registration-account-link .tutor-small {
+        font-size: 15px;
+        white-space: nowrap;
+    }
+
+    #tutor-registration-wrap .mn-registration-account-link .tutor-btn-link {
+        padding: 0 !important;
+        font-size: 17px;
+        line-height: 1.35;
+        white-space: nowrap;
+    }
+
+    /* Полная надпись Google на узком экране, без изменения высоты кнопки */
+    #tutor-registration-wrap .nsl-button .nsl-button-label-container,
+    #tutor-registration-wrap .nsl-button .nsl-button-label {
+        font-size: 16px !important;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 480px) {
+
+    /* Карточка почти на всю доступную ширину */
+    #tutor-registration-wrap {
+        box-sizing: border-box !important;
+        width: calc(100% - 24px) !important;
+        max-width: none !important;
+        padding: 50px 18px 32px !important;
+        margin: 40px auto !important;
+    }
+
+    /*
+     * Убираем второй крупный боковой отступ Tutor LMS.
+     * Вертикальный ритм формы сохраняется.
+     */
+    #tutor-registration-form {
+        padding: 32px 6px !important;
     }
 }

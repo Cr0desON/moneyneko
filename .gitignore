@@ -77,6 +77,7 @@ wp-content/mu-plugins/*
 
 #РАЗРЕШАЕМ отслеживать плагин и текущую тему
 !wp-content/plugins/moneyneko-trainers-hub/
+!wp-content/plugins/moneyneko-personal-track/
 !wp-content/themes/astra-child/
 
 # ПЕРЕВОДЫ

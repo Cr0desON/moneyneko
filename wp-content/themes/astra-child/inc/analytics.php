@@ -6,8 +6,10 @@ function moneyneko_yandex_metrika() {
     // 1. Мета-тег для Вебмастера
     echo '<meta name="yandex-verification" content="7f91f2a128cfaace" />' . "\n";
 
-    // Не выводим метрику для администраторов, чтобы не портить статистику своими же заходами
-    if ( current_user_can( 'manage_options' ) ) return; 
+    // В личном треке не подключаем счётчик и Вебвизор, в том числе для полей ввода.
+    if ( current_user_can( 'manage_options' ) || ( function_exists( 'MoneyNeko\\Track\\is_track_page' ) && \MoneyNeko\Track\is_track_page() ) ) {
+        return;
+    }
     
     ?>
     <!-- Yandex.Metrika counter -->

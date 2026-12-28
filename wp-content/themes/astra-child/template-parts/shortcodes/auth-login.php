@@ -41,6 +41,19 @@
         </p>
     </form>
 
+    <?php if ( shortcode_exists( 'nextend_social_login' ) ) : ?>
+        <div class="custom-login-google">
+            <p class="custom-login-google__separator"><span>или войдите через</span></p>
+            <?php
+            $google_login_shortcode = sprintf(
+                '[nextend_social_login login="1" link="0" unlink="0" provider="google" style="fullwidth" align="center" redirect="%s"]',
+                esc_url( home_url( '/game/' ) )
+            );
+            echo do_shortcode( $google_login_shortcode );
+            ?>
+        </div>
+    <?php endif; ?>
+
     <p class="custom-auth-link-mt15">
         <a href="<?php echo esc_url(home_url('/password-recovery')); ?>">Забыли пароль?</a>
     </p>
